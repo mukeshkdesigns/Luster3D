@@ -473,14 +473,26 @@ body,
   flex-shrink: 0;
   display: block;
   border-radius: 10px;
-  min-height: 90px;
+  height: 90px;
+  max-height: 90px;
   overflow: hidden;
 }
 
 .cw-hero-banner-ad {
   width: 728px;
   max-width: 100%;
-  min-height: 90px;
+  height: 90px;
+  max-height: 90px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cw-hero-banner-ad .adsbygoogle {
+  width: 728px !important;
+  height: 90px !important;
+  max-height: 90px !important;
 }
 
 .cw-hero-ad-dev-box {
@@ -521,8 +533,17 @@ body,
 
 @media (max-width: 767px) {
   .cw-hero-ad-slot,
-  .cw-hero-ad-dev-box {
+  .cw-hero-ad-dev-box,
+  .cw-hero-banner-ad {
+    height: 50px;
+    max-height: 50px;
     min-height: 50px;
+  }
+
+  .cw-hero-banner-ad .adsbygoogle {
+    width: 320px !important;
+    height: 50px !important;
+    max-height: 50px !important;
   }
 }
 

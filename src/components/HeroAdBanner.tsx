@@ -8,7 +8,7 @@ declare global {
 
 /**
  * Renders the Luster3D Google AdSense banner inside the TypePair-style hero ad slot.
- * Shows the 728x90 placeholder in local dev where AdSense does not serve ads.
+ * Uses fixed 728x90 desktop (320x50 mobile) sizing so AdSense never inflates hero height.
  */
 export const HeroAdBanner: React.FC = () => {
   const pushedRef = useRef(false);
@@ -38,14 +38,14 @@ export const HeroAdBanner: React.FC = () => {
 
   return (
     <div className="cw-hero-ad-slot" aria-label="Advertisement">
-      <ins
-        className="adsbygoogle cw-hero-banner-ad"
-        style={{ display: 'block' }}
-        data-ad-client="ca-pub-5727264568055843"
-        data-ad-slot="2851007420"
-        data-ad-format="auto"
-        data-full-width-responsive="true"
-      />
+      <div className="cw-hero-banner-ad">
+        <ins
+          className="adsbygoogle"
+          style={{ display: 'inline-block', width: '728px', height: '90px' }}
+          data-ad-client="ca-pub-5727264568055843"
+          data-ad-slot="2851007420"
+        />
+      </div>
     </div>
   );
 };
