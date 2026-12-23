@@ -458,8 +458,65 @@ body,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 20px;
   flex-wrap: wrap;
+}
+
+.hero-info-left {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.cw-hero-ad-slot {
+  width: 728px;
+  max-width: 100%;
+  flex-shrink: 0;
+  display: block;
+  border-radius: 10px;
+  min-height: 90px;
+}
+
+.cw-hero-ad-dev-box {
+  width: 100%;
+  min-height: 90px;
+  border-radius: 10px;
+  border: 1px dashed var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 12px;
+  letter-spacing: 0.01em;
+  text-align: center;
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+.cw-hero-ad-title {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.cw-hero-ad-sub {
+  font-size: 11px;
+  opacity: 0.75;
+}
+
+@media (max-width: 1280px) {
+  .cw-hero-ad-slot {
+    width: 100%;
+    max-width: 728px;
+  }
+}
+
+@media (max-width: 767px) {
+  .cw-hero-ad-slot,
+  .cw-hero-ad-dev-box {
+    min-height: 50px;
+  }
 }
 
 .hero-title-row {

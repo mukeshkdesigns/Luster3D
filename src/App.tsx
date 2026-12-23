@@ -942,7 +942,7 @@ export function App() {
         </header>
 
         <div className="hero-strip">
-          <div>
+          <div className="hero-info-left">
             <div className="hero-title-row">
               <h1>
                 {activeNav === 'icons'
@@ -961,6 +961,17 @@ export function App() {
                   : 'Convert any flat SVG or PNG into a high-contrast metallic, anodized, or iridescent 3D mark.'}
             </p>
           </div>
+
+          {!isPro && (
+            <div className="cw-hero-ad-slot" aria-label="Advertisement">
+              <div className="cw-hero-ad-dev-box">
+                <span className="cw-hero-ad-title">Ad Space · 728×90 Leaderboard</span>
+                <span className="cw-hero-ad-sub">
+                  Standard 728×90 desktop · adaptive on smaller screens
+                </span>
+              </div>
+            </div>
+          )}
         </div>
 
         {activeNav === 'icons' ? (
