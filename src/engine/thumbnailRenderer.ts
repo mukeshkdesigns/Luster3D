@@ -338,3 +338,63 @@ export function unregisterCopperOrbitCanvas(id: string, canvas: HTMLCanvasElemen
     orbitRafId = 0;
   }
 }
+
+const effectSnapshotCache = new Map<string, string>();
+
+/**
+ * Renders a crisp, static 3D PNG snapshot of an icon with a specific material preset
+ * and environment so Effect SEO landing pages display fast static <img> elements.
+ */
+export async function renderEffectSnapshot(
+  svg: string,
+  presetId: string,
+  envMode: EnvStyle,
+  shine: number
+): Promise<string> {
+  const key = `${presetId}:${envMode}:${shine}`;
+  const cached = effectSnapshotCache.get(key);
+  if (cached) return cached;
+
+  const renderer = getOffscreenRenderer();
+  const prevSize = new THREE.Vector2();
+  renderer.getSize(prevSize);
+  renderer.setSize(480, 360, false);
+
+  const scene = new THREE.Scene();
+  scene.add(new THREE.AmbientLight('#ffffff', 0.14));
+  const keyLight = new THREE.DirectionalLight('#ffffff', 0.85);
+  keyLight.position.set(4, 6, 5);
+  scene.add(keyLight);
+  const rim = new THREE.DirectionalLight('#bae6fd', 0.5);
+  rim.position.set(-5, 3, -4);
+  scene.add(rim);
+
+  const camera = new THREE.PerspectiveCamera(32, 480 / 360, 0.1, 100);
+  camera.position.set(2.35, 1.5, 5.9);
+  camera.lookAt(0, 0, 0);
+
+  const envTex = getEnvTexture(renderer, envMode);
+  scene.environment = envTex;
+
+  const mat = createLiquidChromeMaterial(presetId as any);
+  if (shine > 0.45 && mat.emissiveIntensity > 0) {
+    mat.emissiveIntensity = mat.emissiveIntensity * (1 + shine * 0.4);
+  }
+
+  const group = await buildChrome3DIcon(
+    { type: 'svg', svg },
+    { depth: 0.2, bevel: 0.1, invertMask: false, material: mat }
+  );
+  scene.add(group);
+  renderer.render(scene, camera);
+
+  const dataUrl = renderer.domElement.toDataURL('image/png');
+  effectSnapshotCache.set(key, dataUrl);
+
+  scene.remove(group);
+  disposeGroup(group);
+  mat.dispose();
+  renderer.setSize(prevSize.x || 144, prevSize.y || 144, false);
+
+  return dataUrl;
+}

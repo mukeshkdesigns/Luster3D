@@ -16,6 +16,7 @@ import { buildChrome3DIcon } from '../engine/iconTo3D';
 export type CameraPreset = 'hero' | 'heroLeft' | 'tilt' | 'iso' | 'front';
 export type BgMode = 'white' | 'dark' | 'transparent';
 export type MotionMode = 'orbit' | 'spin' | 'tumble' | 'reveal' | 'pulse';
+export type TransformMode = 'move' | 'rotate' | 'scale';
 
 export interface StudioConfig {
   sourceType: 'svg' | 'image';
@@ -34,6 +35,16 @@ export interface StudioConfig {
   motionMode: MotionMode;
   motionSpeed: number;
   motionPlaying: boolean;
+  materialColor: string | null;
+  roughness: number | null;
+  metalness: number | null;
+  envIntensity: number;
+  lightColor: string;
+  lightStrength: number;
+  contactShadow: boolean;
+  shadowOpacity: number;
+  shadowSoftness: number;
+  transformMode?: TransformMode;
 }
 
 export type Export3DFormat = 'glb' | 'obj' | 'stl';
@@ -64,6 +75,45 @@ const CAMERA_POSITIONS: Record<CameraPreset, [number, number, number]> = {
   front: [0, 0, 7.2],
 };
 
+function createContactShadowTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const grad = ctx.createRadialGradient(
+    size / 2,
+    size / 2,
+    size * 0.04,
+    size / 2,
+    size / 2,
+    size * 0.48
+  );
+  grad.addColorStop(0, 'rgba(0, 0, 0, 0.85)');
+  grad.addColorStop(0.45, 'rgba(0, 0, 0, 0.35)');
+  grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function buildConfiguredMaterial(cfg: StudioConfig): THREE.MeshPhysicalMaterial {
+  const mat = createLiquidChromeMaterial(cfg.colorPreset);
+  if (cfg.materialColor) {
+    mat.color.set(cfg.materialColor);
+  }
+  if (cfg.roughness !== null) {
+    mat.roughness = cfg.roughness;
+  }
+  if (cfg.metalness !== null) {
+    mat.metalness = cfg.metalness;
+  }
+  mat.envMapIntensity = (mat.envMapIntensity ?? 1.2) * cfg.envIntensity;
+  return mat;
+}
+
 function disposeObject(obj: THREE.Object3D) {
   obj.traverse((child) => {
     if (child instanceof THREE.Mesh) {
@@ -85,6 +135,8 @@ export const ChromeViewport = forwardRef<ChromeViewportHandle, Props>(({ config 
   const controlsRef = useRef<OrbitControls | null>(null);
   const composerRef = useRef<EffectComposer | null>(null);
   const bloomPassRef = useRef<UnrealBloomPass | null>(null);
+  const keyLightRef = useRef<THREE.DirectionalLight | null>(null);
+  const shadowMeshRef = useRef<THREE.Mesh | null>(null);
   const iconGroupRef = useRef<THREE.Group | null>(null);
   const envTexRef = useRef<THREE.Texture | null>(null);
   const introRef = useRef<{ active: boolean; elapsed: number; duration: number; kind: 'icon' | 'preset' }>({
@@ -112,10 +164,26 @@ export const ChromeViewport = forwardRef<ChromeViewportHandle, Props>(({ config 
     const keyLight = new THREE.DirectionalLight('#ffffff', 0.75);
     keyLight.position.set(4, 6, 5);
     scene.add(keyLight);
+    keyLightRef.current = keyLight;
 
     const rimLight = new THREE.DirectionalLight('#bae6fd', 0.45);
     rimLight.position.set(-5, 3, -4);
     scene.add(rimLight);
+
+    const shadowTex = createContactShadowTexture();
+    const shadowGeo = new THREE.PlaneGeometry(4.2, 4.2);
+    const shadowMat = new THREE.MeshBasicMaterial({
+      map: shadowTex,
+      transparent: true,
+      opacity: 0.45,
+      depthWrite: false,
+    });
+    const shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
+    shadowMesh.rotation.x = -Math.PI / 2;
+    shadowMesh.position.set(0, -1.42, 0);
+    shadowMesh.visible = false;
+    scene.add(shadowMesh);
+    shadowMeshRef.current = shadowMesh;
 
     const width = container.clientWidth || 800;
     const height = container.clientHeight || 600;
@@ -164,6 +232,7 @@ export const ChromeViewport = forwardRef<ChromeViewportHandle, Props>(({ config 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
+    controls.screenSpacePanning = true;
     controls.minDistance = 2.5;
     controls.maxDistance = 12;
     controlsRef.current = controls;
@@ -277,6 +346,19 @@ export const ChromeViewport = forwardRef<ChromeViewportHandle, Props>(({ config 
     };
   }, []);
 
+  // Sync canvas left-drag mode (Move / Rotate / Scale)
+  useEffect(() => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+    const mode = config.transformMode ?? 'rotate';
+    controls.mouseButtons.LEFT =
+      mode === 'move'
+        ? THREE.MOUSE.PAN
+        : mode === 'scale'
+          ? THREE.MOUSE.DOLLY
+          : THREE.MOUSE.ROTATE;
+  }, [config.transformMode]);
+
   // Update Liquid Chrome Environment & Background
   useEffect(() => {
     const scene = sceneRef.current;
@@ -302,7 +384,30 @@ export const ChromeViewport = forwardRef<ChromeViewportHandle, Props>(({ config 
     if (bloomPassRef.current) {
       bloomPassRef.current.strength = config.shine;
     }
-  }, [config.colorPreset, config.envMode, config.envRotation, config.shine, config.bgMode, config.bgColor]);
+    if (keyLightRef.current) {
+      keyLightRef.current.color.set(config.lightColor || '#ffffff');
+      keyLightRef.current.intensity = config.lightStrength;
+    }
+    if (shadowMeshRef.current) {
+      shadowMeshRef.current.visible = config.contactShadow;
+      const mat = shadowMeshRef.current.material as THREE.MeshBasicMaterial;
+      mat.opacity = config.shadowOpacity;
+      const s = 0.72 + config.shadowSoftness * 0.75;
+      shadowMeshRef.current.scale.set(s, s, 1);
+    }
+  }, [
+    config.colorPreset,
+    config.envMode,
+    config.envRotation,
+    config.shine,
+    config.bgMode,
+    config.bgColor,
+    config.lightColor,
+    config.lightStrength,
+    config.contactShadow,
+    config.shadowOpacity,
+    config.shadowSoftness,
+  ]);
 
   // Rebuild 3D Chrome Icon Mesh (geometry only changes on source/depth/bevel/invert)
   useEffect(() => {
@@ -312,7 +417,7 @@ export const ChromeViewport = forwardRef<ChromeViewportHandle, Props>(({ config 
     let cancelled = false;
 
     const rebuild = async () => {
-      const material = createLiquidChromeMaterial(configRef.current.colorPreset);
+      const material = buildConfiguredMaterial(configRef.current);
       const source =
         config.sourceType === 'svg'
           ? { type: 'svg' as const, svg: config.svgContent }
@@ -361,12 +466,12 @@ export const ChromeViewport = forwardRef<ChromeViewportHandle, Props>(({ config 
     config.invertMask,
   ]);
 
-  // Swap material instantly when colorPreset changes (no geometry rebuild)
+  // Swap material instantly when colorPreset or surface overrides change (no geometry rebuild)
   useEffect(() => {
     const group = iconGroupRef.current;
     if (!group) return;
 
-    const newMaterial = createLiquidChromeMaterial(config.colorPreset);
+    const newMaterial = buildConfiguredMaterial(config);
     const oldMaterials = new Set<THREE.Material>();
 
     group.traverse((child) => {
@@ -381,7 +486,13 @@ export const ChromeViewport = forwardRef<ChromeViewportHandle, Props>(({ config 
     });
 
     oldMaterials.forEach((m) => m.dispose());
-  }, [config.colorPreset]);
+  }, [
+    config.colorPreset,
+    config.materialColor,
+    config.roughness,
+    config.metalness,
+    config.envIntensity,
+  ]);
 
   useImperativeHandle(ref, () => ({
     setCameraPreset(preset: CameraPreset) {

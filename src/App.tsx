@@ -24,17 +24,27 @@ import {
   LayoutGrid,
   Shield,
   MousePointerClick,
+  Pause,
+  Move,
+  RotateCw,
+  Maximize2,
 } from 'lucide-react';
+import { CraftworkColorPicker } from './components/CraftworkColorPicker';
 import {
   ChromeViewport,
   ChromeViewportHandle,
   CameraPreset,
   StudioConfig,
   MotionMode,
+  TransformMode,
   Export3DFormat,
 } from './components/ChromeViewport';
 import { SAMPLE_ICONS, SampleIcon, getIconBySlug } from './engine/sampleIcons';
-import { updateIconSeo, updateDirectorySeo } from './engine/seo';
+import { EffectSeoPage, EFFECT_SEO_PAGES, getEffectBySlug } from './engine/effectsSeo';
+import { EffectLandingPage } from './components/EffectLandingPage';
+import { HomePage } from './components/HomePage';
+import { TypePairFooter } from './components/TypePairFooter';
+import { updateIconSeo, updateDirectorySeo, updateEffectSeo } from './engine/seo';
 import {
   MATERIAL_PRESETS,
   PRESET_CATEGORIES,
@@ -140,16 +150,47 @@ function TactileSlider({
   );
 }
 
-const BG_SWATCHES = [
-  '#ffffff',
-  '#f4f4f5',
-  '#212121',
-  '#07080b',
-  '#0f172a',
-  '#1e1b4b',
-  '#3b0764',
-  '#042f2e',
-  '#2b020c',
+const STUDIO_SHAPES: { id: string; name: string; svg: string }[] = [
+  {
+    id: 'shape-circle',
+    name: 'Sphere Disc',
+    svg: `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="9.5" fill="#111"/></svg>`,
+  },
+  {
+    id: 'shape-squircle',
+    name: 'Squircle',
+    svg: `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5" fill="#111"/></svg>`,
+  },
+  {
+    id: 'shape-hex',
+    name: 'Hexagon',
+    svg: `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2l8.66 5v10L12 22l-8.66-5V7L12 2z" fill="#111"/></svg>`,
+  },
+  {
+    id: 'shape-tri',
+    name: 'Triangle',
+    svg: `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 3l9.5 17H2.5L12 3z" fill="#111"/></svg>`,
+  },
+  {
+    id: 'shape-diamond',
+    name: 'Diamond',
+    svg: `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2l9.5 10L12 22 2.5 12 12 2z" fill="#111"/></svg>`,
+  },
+  {
+    id: 'shape-ring',
+    name: 'Torus Ring',
+    svg: `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10z" fill="#111"/></svg>`,
+  },
+  {
+    id: 'shape-burst',
+    name: 'Starburst',
+    svg: `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 1.5l2.4 5.8 6.1-.8-3.8 4.9 4.5 4.3-6.1.6L12 22.5l-3.1-6.2-6.1-.6 4.5-4.3-3.8-4.9 6.1.8L12 1.5z" fill="#111"/></svg>`,
+  },
+  {
+    id: 'shape-plus',
+    name: 'Cross',
+    svg: `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M9.5 3h5v6.5H21v5h-6.5V21h-5v-6.5H3v-5h6.5V3z" fill="#111"/></svg>`,
+  },
 ];
 
 const DEFAULT_CONFIG: StudioConfig = {
@@ -168,7 +209,16 @@ const DEFAULT_CONFIG: StudioConfig = {
   autoRotate: false,
   motionMode: 'orbit',
   motionSpeed: 1.0,
-  motionPlaying: true,
+  motionPlaying: false,
+  materialColor: null,
+  roughness: null,
+  metalness: null,
+  envIntensity: 1.0,
+  lightColor: '#FFFFFF',
+  lightStrength: 0.75,
+  contactShadow: false,
+  shadowOpacity: 0.45,
+  shadowSoftness: 0.5,
 };
 
 const MOTION_PRESETS: { id: MotionMode; label: string }[] = [
@@ -193,15 +243,25 @@ function getInitialRoute() {
   if (BASE_PATH && path.startsWith(BASE_PATH)) {
     path = path.slice(BASE_PATH.length) || '/';
   }
+  const effectMatch = path.match(/^\/effect\/([^/]+)\/?$/);
+  if (effectMatch) {
+    const foundEffect = getEffectBySlug(effectMatch[1]);
+    if (foundEffect) {
+      return { nav: 'effects' as const, icon: SAMPLE_ICONS[0], effect: foundEffect };
+    }
+  }
   const iconMatch = path.match(/^\/icon\/([^/]+)\/?$/);
   if (iconMatch) {
     const found = getIconBySlug(iconMatch[1]);
-    if (found) return { nav: 'studio' as const, icon: found };
+    if (found) return { nav: 'studio' as const, icon: found, effect: null };
   }
   if (path === '/icons' || path === '/icons/') {
-    return { nav: 'icons' as const, icon: SAMPLE_ICONS[0] };
+    return { nav: 'icons' as const, icon: SAMPLE_ICONS[0], effect: null };
   }
-  return { nav: 'studio' as const, icon: SAMPLE_ICONS[0] };
+  if (path === '/studio' || path === '/studio/') {
+    return { nav: 'studio' as const, icon: SAMPLE_ICONS[0], effect: null };
+  }
+  return { nav: 'home' as const, icon: SAMPLE_ICONS[0], effect: null };
 }
 
 export function App() {
@@ -213,17 +273,33 @@ export function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [leftCollapsed, setLeftCollapsed] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeCategory, setActiveCategory] = useState<'All' | PresetCategory>('All');
+  const [activeCategory, setActiveCategory] = useState<PresetCategory>(
+    () =>
+      initialRoute.effect
+        ? getPresetById(initialRoute.effect.presetId).category
+        : 'Precious Metals'
+  );
+  const [activeEffect, setActiveEffect] = useState<EffectSeoPage | null>(
+    initialRoute.effect
+  );
+  const [catMenuOpen, setCatMenuOpen] = useState(false);
+  const catMenuRef = useRef<HTMLDivElement>(null);
+  const [canvasAspect, setCanvasAspect] = useState<'16:9' | '4:3' | '1:1' | '9:16'>('4:3');
+  const [transformMode, setTransformMode] = useState<TransformMode>('rotate');
+  const [leftTab, setLeftTab] = useState<'icons' | 'shapes' | 'text' | 'import'>('icons');
+  const [textDraft, setTextDraft] = useState('3D');
+  const [textFont, setTextFont] = useState<'sans' | 'serif' | 'mono'>('sans');
   const [iconFilter, setIconFilter] = useState<'All' | 'Brand' | 'UI'>('All');
   const [iconSubFilter, setIconSubFilter] = useState<string>('all');
   const [iconSort, setIconSort] = useState<'default' | 'az'>('default');
   const [gridCols, setGridCols] = useState<2 | 3 | 4>(4);
-  const [activeNav, setActiveNav] = useState<'studio' | 'icons'>(initialRoute.nav);
+  const [activeNav, setActiveNav] = useState<'home' | 'studio' | 'icons' | 'effects'>(initialRoute.nav);
   const [isPro, setIsPro] = useState(false);
   const [proModalOpen, setProModalOpen] = useState(false);
 
   const [openSections, setOpenSections] = useState({
     presets: true,
+    background: true,
     angle: true,
     motion: true,
     geometry: true,
@@ -248,10 +324,25 @@ export function App() {
   const [recordingPct, setRecordingPct] = useState<number | null>(null);
   const [export3dFormat, setExport3dFormat] = useState<Export3DFormat>('glb');
 
-  const [config, setConfig] = useState<StudioConfig>({
+  const [config, setConfig] = useState<StudioConfig>(() => ({
     ...DEFAULT_CONFIG,
     svgContent: initialRoute.icon.svg,
-  });
+    ...(initialRoute.effect
+      ? {
+          colorPreset: initialRoute.effect.presetId,
+          envMode: initialRoute.effect.envMode,
+          bgColor: initialRoute.effect.bgColor,
+          bgMode:
+            initialRoute.effect.bgColor === '#FFFFFF' ||
+            initialRoute.effect.bgColor === '#F8FAFC' ||
+            initialRoute.effect.bgColor === '#F4F4F5' ||
+            initialRoute.effect.bgColor === '#FAFAFA'
+              ? 'white'
+              : 'dark',
+          shine: initialRoute.effect.shine,
+        }
+      : {}),
+  }));
 
   // Sync theme attribute on root
   useEffect(() => {
@@ -293,7 +384,14 @@ export function App() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
         e.preventDefault();
         setLeftCollapsed((prev) => !prev);
+        return;
       }
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      const k = e.key.toLowerCase();
+      if (k === 'w') setTransformMode('move');
+      else if (k === 'e') setTransformMode('rotate');
+      else if (k === 'r') setTransformMode('scale');
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -324,10 +422,21 @@ export function App() {
     return list;
   }, [searchQuery, activeNav, iconFilter, iconSubFilter, iconSort]);
 
-  const filteredPresets = useMemo(() => {
-    if (activeCategory === 'All') return MATERIAL_PRESETS;
-    return MATERIAL_PRESETS.filter((p) => p.category === activeCategory);
-  }, [activeCategory]);
+  const filteredPresets = useMemo(
+    () => MATERIAL_PRESETS.filter((p) => p.category === activeCategory),
+    [activeCategory]
+  );
+
+  useEffect(() => {
+    if (!catMenuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (catMenuRef.current && !catMenuRef.current.contains(e.target as Node)) {
+        setCatMenuOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', onDown);
+    return () => window.removeEventListener('mousedown', onDown);
+  }, [catMenuOpen]);
 
   const activeSampleIcon = useMemo(
     () => SAMPLE_ICONS.find((s) => s.id === activeSampleId) ?? null,
@@ -335,7 +444,8 @@ export function App() {
   );
 
   const activeSampleName = activeSampleIcon?.name ?? 'Custom Icon';
-  const activeColorLabel = getPresetById(config.colorPreset).label;
+  const activePresetDef = getPresetById(config.colorPreset);
+  const activeColorLabel = activePresetDef.label;
 
   const directoryMeta = useMemo(() => {
     const count = filteredSamples.length;
@@ -397,14 +507,16 @@ export function App() {
     };
   }, [iconFilter, iconSubFilter, filteredSamples.length]);
 
-  // Update Google SEO meta tags & JSON-LD structured data per page / filter
+  // Update Google SEO meta tags & JSON-LD structured data per page / filter / effect
   useEffect(() => {
     if (activeNav === 'icons') {
       updateDirectorySeo(directoryMeta, filteredSamples);
+    } else if (activeEffect) {
+      updateEffectSeo(activeEffect);
     } else {
       updateIconSeo(activeSampleIcon, activeColorLabel);
     }
-  }, [activeNav, directoryMeta, filteredSamples, activeSampleIcon, activeColorLabel]);
+  }, [activeNav, directoryMeta, filteredSamples, activeEffect, activeSampleIcon, activeColorLabel]);
 
   // Handle browser Back/Forward navigation for /icon/<slug> and /icons
   useEffect(() => {
@@ -591,7 +703,8 @@ export function App() {
       onDragLeave={() => setDragOver(false)}
       onDrop={handleDrop}
     >
-      {/* Left Collapsible Catalog Sidebar (Full 100vh, shifts Header + Logo) */}
+      {/* Left Collapsible Catalog Sidebar (hidden on Home, full 100vh elsewhere) */}
+      {activeNav !== 'home' && (
       <aside
         className={`left-rail ${leftCollapsed ? 'collapsed' : ''}`}
         aria-label="Icon Catalog"
@@ -605,7 +718,7 @@ export function App() {
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search icons..."
+                    placeholder={activeNav === 'effects' ? 'Search effects...' : 'Search icons...'}
                   />
                 </div>
                 <button
@@ -630,7 +743,7 @@ export function App() {
           <input
             ref={fileInputRef}
             type="file"
-            accept=".svg,.png,.jpg,.jpeg,.webp,image/*"
+            accept=".svg,.png,image/svg+xml,image/png"
             hidden
             onChange={(e) => {
               const f = e.target.files?.[0];
@@ -639,7 +752,125 @@ export function App() {
           />
 
           <div className="rail-scroll">
-            {activeNav === 'icons' && leftCollapsed ? (
+            {activeNav === 'effects' && leftCollapsed ? (
+              <div className="tp-archive-collapsed">
+                {EFFECT_SEO_PAGES.map((eff) => {
+                  const isActive = (activeEffect?.slug ?? EFFECT_SEO_PAGES[0].slug) === eff.slug;
+                  return (
+                    <button
+                      key={eff.slug}
+                      type="button"
+                      className={`icon-btn ${isActive ? 'active' : ''}`}
+                      title={eff.name}
+                      onClick={() => {
+                        setActiveEffect(eff);
+                        const nextUrl = `${BASE_PATH}/effect/${eff.slug}`;
+                        if (window.location.pathname !== nextUrl) {
+                          window.history.pushState({}, '', nextUrl);
+                        }
+                        document
+                          .querySelector('.effect-landing-scroll')
+                          ?.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                    >
+                      <span
+                        className="effect-rail-dot"
+                        style={{ background: getPresetById(eff.presetId).swatch }}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            ) : activeNav === 'effects' && !leftCollapsed ? (
+              <div className="tp-archive-nav">
+                {(
+                  [
+                    {
+                      label: 'Glass & Prism',
+                      slugs: [
+                        'svg-to-3d-liquid-glass',
+                        'svg-to-3d-prism-glass',
+                        'png-to-3d-frosted-rainbow',
+                        'svg-to-3d-cyber-frosted',
+                      ],
+                    },
+                    {
+                      label: 'Neon & Glow',
+                      slugs: [
+                        'svg-to-3d-neon-rim',
+                        'svg-to-3d-purple-aura',
+                        'svg-to-3d-solar-eclipse',
+                        'svg-to-3d-holographic',
+                      ],
+                    },
+                    {
+                      label: 'Clay & Glossy',
+                      slugs: [
+                        'png-to-3d-glossy-jelly',
+                        'svg-to-3d-soft-clay',
+                        'svg-to-3d-matte-pastel',
+                        'svg-to-3d-ceramic',
+                      ],
+                    },
+                    {
+                      label: 'Metals',
+                      slugs: [
+                        'png-to-3d-liquid-chrome',
+                        'svg-to-3d-solar-gold',
+                        'png-to-3d-copper',
+                      ],
+                    },
+                  ] as const
+                ).map((grp) => {
+                  const q = searchQuery.trim().toLowerCase();
+                  const items = grp.slugs
+                    .map((s) => EFFECT_SEO_PAGES.find((e) => e.slug === s))
+                    .filter(
+                      (e): e is EffectSeoPage =>
+                        Boolean(e) &&
+                        (!q ||
+                          e!.name.toLowerCase().includes(q) ||
+                          e!.keywords.some((k) => k.includes(q)))
+                    );
+                  if (items.length === 0) return null;
+                  return (
+                    <div key={grp.label} className="tp-nav-group">
+                      <div className="tp-nav-group-label">{grp.label}</div>
+                      {items.map((eff) => {
+                        const isActive =
+                          (activeEffect?.slug ?? EFFECT_SEO_PAGES[0].slug) === eff.slug;
+                        return (
+                          <a
+                            key={eff.slug}
+                            href={`${BASE_PATH}/effect/${eff.slug}`}
+                            className={`tp-nav-row ${isActive ? 'active' : ''}`}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setActiveEffect(eff);
+                              const nextUrl = `${BASE_PATH}/effect/${eff.slug}`;
+                              if (window.location.pathname !== nextUrl) {
+                                window.history.pushState({}, '', nextUrl);
+                              }
+                              document
+                                .querySelector('.effect-landing-scroll')
+                                ?.scrollTo({ top: 0, behavior: 'smooth' });
+                            }}
+                          >
+                            <span className="tp-nav-row-left">
+                              <span
+                                className="effect-rail-dot"
+                                style={{ background: getPresetById(eff.presetId).swatch }}
+                              />
+                              <span>{eff.name}</span>
+                            </span>
+                          </a>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : activeNav === 'icons' && leftCollapsed ? (
               <div className="tp-archive-collapsed">
                 <button
                   type="button"
@@ -829,9 +1060,26 @@ export function App() {
             ) : (
               <>
                 {!leftCollapsed && (
-                  <div className="section-kicker">
-                    <span>Sample Icons</span>
-                    <span className="tabular">{filteredSamples.length}</span>
+                  <div className="cw-left-tabs" role="tablist" aria-label="Add to scene">
+                    {(
+                      [
+                        { id: 'icons', label: 'Icons' },
+                        { id: 'shapes', label: 'Shapes' },
+                        { id: 'text', label: 'Text' },
+                        { id: 'import', label: 'Import' },
+                      ] as const
+                    ).map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={leftTab === t.id}
+                        className={`cw-left-tab ${leftTab === t.id ? 'active' : ''}`}
+                        onClick={() => setLeftTab(t.id)}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
                   </div>
                 )}
 
@@ -852,7 +1100,7 @@ export function App() {
                       </button>
                     );
                   })
-                ) : (
+                ) : leftTab === 'icons' ? (
                   <div className="sample-tile-grid">
                     {filteredSamples.map((item) => {
                       const isActive = activeSampleId === item.id;
@@ -871,22 +1119,147 @@ export function App() {
                       );
                     })}
                   </div>
+                ) : leftTab === 'shapes' ? (
+                  <div className="sample-tile-grid">
+                    {STUDIO_SHAPES.map((shape) => {
+                      const isActive = activeSampleId === shape.id;
+                      return (
+                        <button
+                          key={shape.id}
+                          className={`sample-tile ${isActive ? 'active' : ''}`}
+                          onClick={() => {
+                            setActiveSampleId(shape.id);
+                            setConfig((c) => ({
+                              ...c,
+                              sourceType: 'svg',
+                              svgContent: shape.svg,
+                            }));
+                          }}
+                        >
+                          <span
+                            className="sample-tile-icon"
+                            dangerouslySetInnerHTML={{ __html: shape.svg }}
+                          />
+                          <span className="sample-tile-label">{shape.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : leftTab === 'text' ? (
+                  <div className="cw-left-panel">
+                    <input
+                      type="text"
+                      className="cw-text-input"
+                      value={textDraft}
+                      maxLength={8}
+                      placeholder="Type letters or word..."
+                      onChange={(e) => setTextDraft(e.target.value)}
+                    />
+                    <div className="segmented-control" role="group" aria-label="Font style">
+                      {(
+                        [
+                          { id: 'sans', label: 'Sans' },
+                          { id: 'serif', label: 'Serif' },
+                          { id: 'mono', label: 'Mono' },
+                        ] as const
+                      ).map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          className={`segmented-opt ${textFont === f.id ? 'active' : ''}`}
+                          onClick={() => setTextFont(f.id)}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      className="cw-import-action-btn"
+                      onClick={() => {
+                        const txt = textDraft.trim() || '3D';
+                        const canvas = document.createElement('canvas');
+                        canvas.width = 512;
+                        canvas.height = 512;
+                        const ctx = canvas.getContext('2d');
+                        if (!ctx) return;
+                        const family =
+                          textFont === 'serif'
+                            ? 'Georgia, "Instrument Serif", serif'
+                            : textFont === 'mono'
+                              ? 'ui-monospace, Menlo, monospace'
+                              : 'Inter, system-ui, sans-serif';
+                        const fontSize = txt.length <= 2 ? 300 : txt.length <= 4 ? 190 : 130;
+                        ctx.fillStyle = '#111111';
+                        ctx.font = `700 ${fontSize}px ${family}`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(txt, 256, 266);
+                        const dataUrl = canvas.toDataURL('image/png');
+                        setActiveSampleId('custom-text');
+                        setConfig((c) => ({
+                          ...c,
+                          sourceType: 'image',
+                          imageUrl: dataUrl,
+                        }));
+                      }}
+                    >
+                      Convert Text to 3D
+                    </button>
+                  </div>
+                ) : (
+                  <div className="cw-left-panel">
+                    <button
+                      type="button"
+                      className="cw-import-dropzone"
+                      onClick={() => fileInputRef.current?.click()}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        const f = e.dataTransfer.files?.[0];
+                        if (f) handleFile(f);
+                      }}
+                    >
+                      <Upload size={22} />
+                      <span className="cw-import-title">Drop an SVG or PNG</span>
+                      <span className="cw-import-sub">
+                        SVG &amp; PNG. Stays in your browser.
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="cw-import-action-btn"
+                      onClick={() => {
+                        setSvgDraft(config.svgContent);
+                        setSvgModalOpen(true);
+                      }}
+                    >
+                      SVG logo or icon to 3D
+                    </button>
+                  </div>
                 )}
               </>
             )}
           </div>
         </aside>
+      )}
 
       {/* Main Column: Top Header + Workspace Body (shifts smoothly with Left Sidebar) */}
       <div className="main-shell">
         <header className="top-nav">
           <div className="nav-left">
             <a
-              href="#studio"
+              href={`${BASE_PATH}/`}
               className="brand-link"
               onClick={(e) => {
                 e.preventDefault();
-                setActiveNav('studio');
+                setActiveNav('home');
+                const homeUrl = `${BASE_PATH}/`;
+                if (window.location.pathname !== homeUrl) {
+                  window.history.pushState({}, '', homeUrl);
+                }
               }}
             >
               <img
@@ -917,6 +1290,20 @@ export function App() {
                 }}
               >
                 Icons
+              </button>
+              <button
+                className={`nav-pill ${activeNav === 'effects' ? 'active' : ''}`}
+                onClick={() => {
+                  const target = activeEffect ?? EFFECT_SEO_PAGES[0];
+                  setActiveEffect(target);
+                  setActiveNav('effects');
+                  const effectUrl = `${BASE_PATH}/effect/${target.slug}`;
+                  if (window.location.pathname !== effectUrl) {
+                    window.history.pushState({}, '', effectUrl);
+                  }
+                }}
+              >
+                Effects
               </button>
             </nav>
           </div>
@@ -954,7 +1341,132 @@ export function App() {
           </div>
         )}
 
-        {activeNav === 'icons' ? (
+        {activeNav === 'home' ? (
+          <HomePage
+            basePath={BASE_PATH}
+            onOpenStudio={() => setActiveNav('studio')}
+            onOpenIcons={() => {
+              setActiveNav('icons');
+              const iconsUrl = `${BASE_PATH}/icons`;
+              if (window.location.pathname !== iconsUrl) {
+                window.history.pushState({}, '', iconsUrl);
+              }
+            }}
+            onSelectIcon={selectIconPage}
+            onSelectEffect={(eff) => {
+              setActiveEffect(eff);
+              setActiveNav('effects');
+              const nextUrl = `${BASE_PATH}/effect/${eff.slug}`;
+              if (window.location.pathname !== nextUrl) {
+                window.history.pushState({}, '', nextUrl);
+              }
+            }}
+            footer={
+              <TypePairFooter
+                theme={theme}
+                basePath={BASE_PATH}
+                assetUrl={assetUrl}
+                onNavigateStudio={() => setActiveNav('studio')}
+                onNavigateIcons={() => {
+                  setActiveNav('icons');
+                  const iconsUrl = `${BASE_PATH}/icons`;
+                  if (window.location.pathname !== iconsUrl) {
+                    window.history.pushState({}, '', iconsUrl);
+                  }
+                }}
+                onSelectEffect={(eff) => {
+                  setActiveEffect(eff);
+                  setActiveNav('effects');
+                  const nextUrl = `${BASE_PATH}/effect/${eff.slug}`;
+                  if (window.location.pathname !== nextUrl) {
+                    window.history.pushState({}, '', nextUrl);
+                  }
+                }}
+              />
+            }
+          />
+        ) : activeNav === 'effects' ? (
+          <EffectLandingPage
+            effect={activeEffect ?? EFFECT_SEO_PAGES[0]}
+            baseConfig={config}
+            basePath={BASE_PATH}
+            theme={theme}
+            footer={
+              <TypePairFooter
+                theme={theme}
+                basePath={BASE_PATH}
+                assetUrl={assetUrl}
+                onNavigateStudio={() => setActiveNav('studio')}
+                onNavigateIcons={() => {
+                  setActiveNav('icons');
+                  const iconsUrl = `${BASE_PATH}/icons`;
+                  if (window.location.pathname !== iconsUrl) {
+                    window.history.pushState({}, '', iconsUrl);
+                  }
+                }}
+                onSelectEffect={(eff) => {
+                  setActiveEffect(eff);
+                  const nextUrl = `${BASE_PATH}/effect/${eff.slug}`;
+                  if (window.location.pathname !== nextUrl) {
+                    window.history.pushState({}, '', nextUrl);
+                  }
+                  document.querySelector('.effect-landing-scroll')?.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
+            }
+            onConvertNow={(eff) => {
+              setActiveCategory(getPresetById(eff.presetId).category);
+              setConfig((c) => ({
+                ...c,
+                colorPreset: eff.presetId,
+                envMode: eff.envMode,
+                bgColor: eff.bgColor,
+                bgMode:
+                  eff.bgColor === '#FFFFFF' ||
+                  eff.bgColor === '#F8FAFC' ||
+                  eff.bgColor === '#F4F4F5' ||
+                  eff.bgColor === '#FAFAFA'
+                    ? 'white'
+                    : 'dark',
+                shine: eff.shine,
+                materialColor: null,
+                roughness: null,
+                metalness: null,
+              }));
+              setActiveNav('studio');
+            }}
+            onUploadFile={(file, eff) => {
+              setActiveCategory(getPresetById(eff.presetId).category);
+              setConfig((c) => ({
+                ...c,
+                colorPreset: eff.presetId,
+                envMode: eff.envMode,
+                bgColor: eff.bgColor,
+                bgMode:
+                  eff.bgColor === '#FFFFFF' ||
+                  eff.bgColor === '#F8FAFC' ||
+                  eff.bgColor === '#F4F4F5' ||
+                  eff.bgColor === '#FAFAFA'
+                    ? 'white'
+                    : 'dark',
+                shine: eff.shine,
+                materialColor: null,
+                roughness: null,
+                metalness: null,
+              }));
+              handleFile(file);
+              setActiveNav('studio');
+            }}
+            onSelectEffectPage={(eff) => {
+              setActiveEffect(eff);
+              const nextUrl = `${BASE_PATH}/effect/${eff.slug}`;
+              if (window.location.pathname !== nextUrl) {
+                window.history.pushState({}, '', nextUrl);
+              }
+              document.querySelector('.effect-landing-scroll')?.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        ) : activeNav === 'icons' ? (
           <div className="icons-directory">
             <div className="tp-archive-bar">
               <div className="tp-archive-tabs">
@@ -1068,72 +1580,131 @@ export function App() {
                 </a>
               ))}
             </div>
+            <div className="tp-dir-footer-wrap">
+              <TypePairFooter
+                theme={theme}
+                basePath={BASE_PATH}
+                assetUrl={assetUrl}
+                onNavigateStudio={() => setActiveNav('studio')}
+                onNavigateIcons={() => setActiveNav('icons')}
+                onSelectEffect={(eff) => {
+                  setActiveEffect(eff);
+                  setActiveNav('effects');
+                  const nextUrl = `${BASE_PATH}/effect/${eff.slug}`;
+                  if (window.location.pathname !== nextUrl) {
+                    window.history.pushState({}, '', nextUrl);
+                  }
+                }}
+              />
+            </div>
           </div>
         ) : (
         <div className="studio-body">
           {/* Center Workspace */}
         <main className="center-stage">
 
-          <div
-            className={`canvas-stage ${
-              config.bgMode === 'transparent' ? 'bg-transparent' : ''
-            }`}
-            style={
-              config.bgMode !== 'transparent'
-                ? { backgroundColor: config.bgColor }
-                : undefined
-            }
-          >
-            <ChromeViewport
-              ref={viewportRef}
-              config={{
-                ...config,
-                motionPlaying: exportModalOpen
-                  ? exportTab === 'video'
-                  : config.motionPlaying,
-              }}
-            />
-            {dragOver && (
-              <div className="drop-overlay">
-                <Upload size={32} />
-                <span>Drop SVG or PNG icon to convert</span>
-              </div>
-            )}
+          <div className="canvas-frame-outer">
+            <div
+              className={`canvas-stage ${
+                config.bgMode === 'transparent' ? 'bg-transparent' : ''
+              }`}
+              data-aspect={canvasAspect}
+              data-tool={transformMode}
+              style={
+                config.bgMode !== 'transparent'
+                  ? { backgroundColor: config.bgColor }
+                  : undefined
+              }
+            >
+              <ChromeViewport
+                ref={viewportRef}
+                config={{
+                  ...config,
+                  transformMode,
+                  motionPlaying: exportModalOpen
+                    ? exportTab === 'video'
+                    : config.motionPlaying,
+                }}
+              />
+              {dragOver && (
+                <div className="drop-overlay">
+                  <Upload size={32} />
+                  <span>Drop SVG or PNG icon to convert</span>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Bottom Canvas Action Bar */}
           <div className="canvas-action-bar">
-            <div className="action-bar-left">
-              <button
-                type="button"
-                className="canvas-upload-btn"
-                onClick={() => fileInputRef.current?.click()}
-                title="Upload SVG or PNG icon"
-              >
-                <Upload size={13} />
-                <span>Upload SVG / PNG</span>
-              </button>
-              <button
-                type="button"
-                className="canvas-upload-icon-btn"
-                onClick={() => {
-                  setSvgDraft(config.svgContent);
-                  setSvgModalOpen(true);
-                }}
-                title="Paste SVG code"
-              >
-                <Code2 size={13} />
-              </button>
-              <span className="action-bar-sep" />
-              <span>{activeSampleName}</span>
-              <span className="action-bar-muted">· {activeColorLabel}</span>
-            </div>
+            <div className="cw-dock-pill">
+              <div className="cw-dock-group" role="group" aria-label="Transform tool">
+                <button
+                  type="button"
+                  className={`cw-tool-btn ${transformMode === 'move' ? 'active' : ''}`}
+                  onClick={() => setTransformMode('move')}
+                  title="Move (W)"
+                  aria-label="Move"
+                >
+                  <Move size={14} />
+                </button>
+                <button
+                  type="button"
+                  className={`cw-tool-btn ${transformMode === 'rotate' ? 'active' : ''}`}
+                  onClick={() => setTransformMode('rotate')}
+                  title="Rotate (E)"
+                  aria-label="Rotate"
+                >
+                  <RotateCw size={14} />
+                </button>
+                <button
+                  type="button"
+                  className={`cw-tool-btn ${transformMode === 'scale' ? 'active' : ''}`}
+                  onClick={() => setTransformMode('scale')}
+                  title="Scale (R)"
+                  aria-label="Scale"
+                >
+                  <Maximize2 size={14} />
+                </button>
+              </div>
 
-            <div className="action-bar-right">
+              <span className="cw-dock-sep" aria-hidden="true" />
+
               <button
-                className="icon-btn"
+                type="button"
+                className={`cw-tool-btn ${config.motionPlaying ? 'active' : ''}`}
+                onClick={() =>
+                  setConfig((c) => ({ ...c, motionPlaying: !c.motionPlaying }))
+                }
+                title={config.motionPlaying ? 'Pause motion' : 'Play motion'}
+                aria-label={config.motionPlaying ? 'Pause motion' : 'Play motion'}
+              >
+                {config.motionPlaying ? <Pause size={14} /> : <Play size={14} />}
+              </button>
+
+              <span className="cw-dock-sep" aria-hidden="true" />
+
+              <div className="cw-dock-group" role="group" aria-label="Canvas aspect ratio">
+                {(['16:9', '4:3', '1:1', '9:16'] as const).map((ratio) => (
+                  <button
+                    key={ratio}
+                    type="button"
+                    className={`cw-aspect-btn ${canvasAspect === ratio ? 'active' : ''}`}
+                    onClick={() => setCanvasAspect(ratio)}
+                  >
+                    {ratio}
+                  </button>
+                ))}
+              </div>
+
+              <span className="cw-dock-sep" aria-hidden="true" />
+
+              <button
+                type="button"
+                className="cw-tool-btn"
                 onClick={handleReset}
                 title="Reset controls & camera"
+                aria-label="Reset controls & camera"
               >
                 <RotateCcw size={14} />
               </button>
@@ -1143,99 +1714,8 @@ export function App() {
 
         {/* Right Inspector Panel */}
         <aside className="inspector-rail" aria-label="Material & Geometry Inspector">
-          <div className="inspector-header">
-            <h2>Controls</h2>
-          </div>
-
           <div className="inspector-scroll">
-            {/* Accordion 1: Color Presets */}
-            <div className="acc-section">
-              <div className="sticky-presets-head">
-                <button
-                  className="acc-trigger"
-                  onClick={() => toggleSection('presets')}
-                >
-                  <span className="acc-title">Color Presets</span>
-                  <span className="acc-meta">
-                    <span>{activeColorLabel}</span>
-                    {openSections.presets ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                  </span>
-                </button>
-                {openSections.presets && (
-                  <div className="cat-scroll">
-                    <button
-                      className={`cat-chip ${activeCategory === 'All' ? 'active' : ''}`}
-                      onClick={() => setActiveCategory('All')}
-                    >
-                      All ({MATERIAL_PRESETS.length})
-                    </button>
-                    {PRESET_CATEGORIES.map((cat) => {
-                      const lockedCat = !isPro && PRO_CATEGORIES.has(cat);
-                      return (
-                        <button
-                          key={cat}
-                          className={`cat-chip ${activeCategory === cat ? 'active' : ''}`}
-                          onClick={() => setActiveCategory(cat)}
-                        >
-                          <span>{cat}</span>
-                          {lockedCat && <Lock size={10} className="lock-amber" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-              {openSections.presets && (
-                <div className="acc-body" style={{ paddingTop: 12 }}>
-                  <div className="preset-grid">
-                    {filteredPresets.map((cp) => {
-                      const isLocked = !isPro && PRO_CATEGORIES.has(cp.category);
-                      return (
-                        <button
-                          key={cp.id}
-                          className={`preset-cell ${
-                            config.colorPreset === cp.id ? 'active' : ''
-                          }`}
-                          onClick={() => {
-                            if (isLocked) {
-                              setProModalOpen(true);
-                              return;
-                            }
-                            setConfig((c) => ({
-                              ...c,
-                              colorPreset: cp.id,
-                              bgMode: cp.category === 'Neon Glow' ? 'dark' : c.bgMode,
-                              bgColor:
-                                cp.category === 'Neon Glow' && c.bgColor === '#ffffff'
-                                  ? '#212121'
-                                  : c.bgColor,
-                            }));
-                          }}
-                        >
-                          {isLocked && (
-                            <span className="preset-lock-badge" title="Pro Material">
-                              <Lock size={10} />
-                            </span>
-                          )}
-                          {presetThumbs[cp.id] ? (
-                            <img
-                              src={presetThumbs[cp.id]}
-                              alt={cp.label}
-                              className="preset-thumb"
-                            />
-                          ) : (
-                            <span className="swatch" style={{ background: cp.swatch }} />
-                          )}
-                          <span className="preset-label">{cp.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Accordion 2: Subject Angle */}
+            {/* Accordion 1: Subject Angle */}
             <div className="acc-section">
               <button
                 className="acc-trigger"
@@ -1292,13 +1772,226 @@ export function App() {
               )}
             </div>
 
-            {/* Accordion 3: Environment & Lighting */}
+            {/* Accordion 2: Material & Surface Finish */}
+            <div className="acc-section">
+              <div className="sticky-presets-head">
+                <button
+                  className="acc-trigger"
+                  onClick={() => toggleSection('presets')}
+                >
+                  <span className="acc-title">Material</span>
+                  <span className="acc-meta">
+                    <span>{activeColorLabel}</span>
+                    {openSections.presets ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                  </span>
+                </button>
+                {openSections.presets && (
+                  <div className="cw-cat-dropdown" ref={catMenuRef}>
+                    <button
+                      type="button"
+                      className={`cw-dropdown-btn ${catMenuOpen ? 'open' : ''}`}
+                      aria-haspopup="listbox"
+                      aria-expanded={catMenuOpen}
+                      onClick={() => setCatMenuOpen((o) => !o)}
+                    >
+                      <span className="cw-dropdown-label">
+                        <span>{activeCategory}</span>
+                        {!isPro && PRO_CATEGORIES.has(activeCategory) && (
+                          <Lock size={11} className="lock-amber" />
+                        )}
+                      </span>
+                      <ChevronDown size={14} />
+                    </button>
+                    {catMenuOpen && (
+                      <div className="cw-dropdown-menu" role="listbox">
+                        {PRESET_CATEGORIES.map((cat) => {
+                          const lockedCat = !isPro && PRO_CATEGORIES.has(cat);
+                          const isSelected = activeCategory === cat;
+                          return (
+                            <button
+                              key={cat}
+                              type="button"
+                              role="option"
+                              aria-selected={isSelected}
+                              className={`cw-dropdown-item ${isSelected ? 'active' : ''}`}
+                              onClick={() => {
+                                setActiveCategory(cat);
+                                setCatMenuOpen(false);
+                              }}
+                            >
+                              <span>{cat}</span>
+                              {lockedCat && <Lock size={11} className="lock-amber" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+              {openSections.presets && (
+                <div className="acc-body" style={{ paddingTop: 12 }}>
+                  <div className="preset-grid">
+                    {filteredPresets.map((cp) => {
+                      const isLocked = !isPro && PRO_CATEGORIES.has(cp.category);
+                      return (
+                        <button
+                          key={cp.id}
+                          className={`preset-cell ${
+                            config.colorPreset === cp.id ? 'active' : ''
+                          }`}
+                          onClick={() => {
+                            if (isLocked) {
+                              setProModalOpen(true);
+                              return;
+                            }
+                            setActiveEffect(null);
+                            setConfig((c) => ({
+                              ...c,
+                              colorPreset: cp.id,
+                              materialColor: null,
+                              roughness: null,
+                              metalness: null,
+                              bgMode: cp.category === 'Neon Glow' ? 'dark' : c.bgMode,
+                              bgColor:
+                                cp.category === 'Neon Glow' && c.bgColor === '#ffffff'
+                                  ? '#212121'
+                                  : c.bgColor,
+                            }));
+                          }}
+                        >
+                          {isLocked && (
+                            <span className="preset-lock-badge" title="Pro Material">
+                              <Lock size={10} />
+                            </span>
+                          )}
+                          {presetThumbs[cp.id] ? (
+                            <img
+                              src={presetThumbs[cp.id]}
+                              alt={cp.label}
+                              className="preset-thumb"
+                            />
+                          ) : (
+                            <span className="swatch" style={{ background: cp.swatch }} />
+                          )}
+                          <span className="preset-label">{cp.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="cw-sub-block">
+                    <div className="cw-sub-head">
+                      <span>Surface Finish</span>
+                    </div>
+                    <div className="cw-bg-row">
+                      <span className="cw-row-label">Tint Color</span>
+                      <CraftworkColorPicker
+                        value={config.materialColor ?? activePresetDef.color}
+                        onChange={(hex) =>
+                          setConfig((c) => ({ ...c, materialColor: hex }))
+                        }
+                      />
+                    </div>
+                    <TactileSlider
+                      label="Roughness"
+                      valueDisplay={(config.roughness ?? activePresetDef.roughness).toFixed(2)}
+                      value={config.roughness ?? activePresetDef.roughness}
+                      min={0}
+                      max={1}
+                      step={0.01}
+                      onChange={(val) => setConfig((c) => ({ ...c, roughness: val }))}
+                    />
+                    <TactileSlider
+                      label="Metalness"
+                      valueDisplay={(config.metalness ?? activePresetDef.metalness).toFixed(2)}
+                      value={config.metalness ?? activePresetDef.metalness}
+                      min={0}
+                      max={1}
+                      step={0.01}
+                      onChange={(val) => setConfig((c) => ({ ...c, metalness: val }))}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Accordion 2: Background */}
+            <div className="acc-section">
+              <button
+                className="acc-trigger"
+                onClick={() => toggleSection('background')}
+              >
+                <span className="acc-title">Background</span>
+                <span className="acc-meta tabular">
+                  <span>
+                    {config.bgMode === 'transparent'
+                      ? 'Transparent'
+                      : config.bgColor.toUpperCase()}
+                  </span>
+                  {openSections.background ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                </span>
+              </button>
+              {openSections.background && (
+                <div className="acc-body">
+                  <div className="cw-bg-row">
+                    <span className="cw-row-label">Type</span>
+                    <div className="segmented-control" role="group" aria-label="Background type">
+                      <button
+                        type="button"
+                        className={`segmented-opt ${config.bgMode !== 'transparent' ? 'active' : ''}`}
+                        onClick={() =>
+                          setConfig((c) => ({
+                            ...c,
+                            bgMode:
+                              c.bgColor.toLowerCase() === '#ffffff' ||
+                              c.bgColor.toLowerCase() === '#f4f4f5'
+                                ? 'white'
+                                : 'dark',
+                          }))
+                        }
+                      >
+                        Color
+                      </button>
+                      <button
+                        type="button"
+                        className={`segmented-opt ${config.bgMode === 'transparent' ? 'active' : ''}`}
+                        onClick={() => setConfig((c) => ({ ...c, bgMode: 'transparent' }))}
+                      >
+                        Transparent
+                      </button>
+                    </div>
+                  </div>
+                  {config.bgMode !== 'transparent' && (
+                    <div className="cw-bg-row">
+                      <span className="cw-row-label">Color</span>
+                      <CraftworkColorPicker
+                        value={config.bgColor}
+                        onChange={(hex) =>
+                          setConfig((c) => ({
+                            ...c,
+                            bgMode:
+                              hex.toLowerCase() === '#ffffff' ||
+                              hex.toLowerCase() === '#f4f4f5'
+                                ? 'white'
+                                : 'dark',
+                            bgColor: hex,
+                          }))
+                        }
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Accordion 4: Lighting & Studio */}
             <div className="acc-section">
               <button
                 className="acc-trigger"
                 onClick={() => toggleSection('lighting')}
               >
-                <span className="acc-title">Environment &amp; Lighting</span>
+                <span className="acc-title">Lighting &amp; Studio</span>
                 <span className="acc-meta tabular">
                   <span>
                     {SCENE_ENVIRONMENTS.find((e) => e.id === config.envMode)?.label ?? 'Auto'} ·{' '}
@@ -1309,18 +2002,27 @@ export function App() {
               </button>
               {openSections.lighting && (
                 <div className="acc-body">
-                  <div className="env-grid">
-                    {SCENE_ENVIRONMENTS.map((env) => (
-                      <button
-                        key={env.id}
-                        className={`env-pill ${config.envMode === env.id ? 'active' : ''}`}
-                        onClick={() => setConfig((c) => ({ ...c, envMode: env.id }))}
-                      >
-                        <span className="env-dot" style={{ background: env.swatch }} />
-                        <span>{env.label}</span>
-                      </button>
-                    ))}
-                  </div>
+                  {(['studio', 'color'] as const).map((grp) => (
+                    <div key={grp} className="env-group">
+                      <div className="env-group-label">
+                        {grp === 'studio' ? 'Studio' : 'Color'}
+                      </div>
+                      <div className="env-grid">
+                        {SCENE_ENVIRONMENTS.filter((e) => e.group === grp).map((env) => (
+                          <button
+                            key={env.id}
+                            type="button"
+                            aria-label={env.label}
+                            className={`env-card ${config.envMode === env.id ? 'active' : ''}`}
+                            onClick={() => setConfig((c) => ({ ...c, envMode: env.id }))}
+                          >
+                            <span className="env-orb" style={{ background: env.swatch }} />
+                            <span className="env-tooltip">{env.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
                   <TactileSlider
                     label="Reflection Angle"
                     valueDisplay={`${Math.round((config.envRotation * 180) / Math.PI)}°`}
@@ -1360,7 +2062,7 @@ export function App() {
                     })}
                   </div>
                   <TactileSlider
-                    label="Neon Glow / Shine"
+                    label="Bloom &amp; Glow"
                     valueDisplay={config.shine.toFixed(2)}
                     value={config.shine}
                     min={0}
@@ -1368,80 +2070,35 @@ export function App() {
                     step={0.02}
                     onChange={(val) => setConfig((c) => ({ ...c, shine: val }))}
                   />
-                  <div className="segmented-block">
-                    <span className="segmented-label">Invert icon mask</span>
-                    <div className="segmented-control" role="group" aria-label="Invert icon mask">
-                      <button
-                        type="button"
-                        className={`segmented-opt ${!config.invertMask ? 'active' : ''}`}
-                        onClick={() => setConfig((c) => ({ ...c, invertMask: false }))}
-                      >
-                        Off
-                      </button>
-                      <button
-                        type="button"
-                        className={`segmented-opt ${config.invertMask ? 'active' : ''}`}
-                        onClick={() => setConfig((c) => ({ ...c, invertMask: true }))}
-                      >
-                        On
-                      </button>
-                    </div>
-                  </div>
-                  <div className="bg-picker-block">
-                    <div className="bg-picker-head">
-                      <span>Background</span>
-                      <span className="tabular">
-                        {config.bgMode === 'transparent'
-                          ? 'Transparent'
-                          : config.bgColor.toUpperCase()}
-                      </span>
-                    </div>
-                    <div className="bg-swatch-row">
-                      <button
-                        type="button"
-                        title="Transparent Background"
-                        className={`bg-swatch-btn bg-swatch-transparent ${
-                          config.bgMode === 'transparent' ? 'active' : ''
-                        }`}
-                        onClick={() =>
-                          setConfig((c) => ({ ...c, bgMode: 'transparent' }))
+                  <TactileSlider
+                    label="Environment Intensity"
+                    valueDisplay={config.envIntensity.toFixed(2)}
+                    value={config.envIntensity}
+                    min={0.2}
+                    max={2.5}
+                    step={0.05}
+                    onChange={(val) => setConfig((c) => ({ ...c, envIntensity: val }))}
+                  />
+
+                  <div className="cw-sub-block">
+                    <div className="cw-bg-row">
+                      <span className="cw-row-label">Key Light</span>
+                      <CraftworkColorPicker
+                        value={config.lightColor}
+                        onChange={(hex) =>
+                          setConfig((c) => ({ ...c, lightColor: hex }))
                         }
                       />
-                      {BG_SWATCHES.map((hex) => (
-                        <button
-                          key={hex}
-                          type="button"
-                          title={hex.toUpperCase()}
-                          className={`bg-swatch-btn ${
-                            config.bgMode !== 'transparent' &&
-                            config.bgColor.toLowerCase() === hex
-                              ? 'active'
-                              : ''
-                          }`}
-                          style={{ background: hex }}
-                          onClick={() =>
-                            setConfig((c) => ({
-                              ...c,
-                              bgMode: hex === '#ffffff' || hex === '#f4f4f5' ? 'white' : 'dark',
-                              bgColor: hex,
-                            }))
-                          }
-                        />
-                      ))}
-                      <label className="bg-custom-picker" title="Custom background color">
-                        <input
-                          type="color"
-                          value={config.bgColor}
-                          onChange={(e) =>
-                            setConfig((c) => ({
-                              ...c,
-                              bgMode: 'dark',
-                              bgColor: e.target.value,
-                            }))
-                          }
-                        />
-                      </label>
                     </div>
+                    <TactileSlider
+                      label="Light Strength"
+                      valueDisplay={config.lightStrength.toFixed(2)}
+                      value={config.lightStrength}
+                      min={0}
+                      max={2.0}
+                      step={0.05}
+                      onChange={(val) => setConfig((c) => ({ ...c, lightStrength: val }))}
+                    />
                   </div>
                 </div>
               )}

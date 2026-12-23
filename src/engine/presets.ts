@@ -54,6 +54,7 @@ export interface PresetDefinition {
 }
 
 export const PRESET_CATEGORIES = [
+  'Trending Effects',
   'Forged Chrome',
   'Solar Gold',
   'Cosmic Gradient',
@@ -75,6 +76,20 @@ export const PRESET_CATEGORIES = [
 export type PresetCategory = (typeof PRESET_CATEGORIES)[number];
 
 export const MATERIAL_PRESETS: PresetDefinition[] = [
+  // 0. Trending Effects (12 viral SEO-targeted 3D finishes)
+  { id: 'liquid-glass', label: 'Liquid Glass', category: 'Trending Effects', swatch: 'linear-gradient(135deg,#ffffff,#e0f2fe,#93c5fd)', env: 'studio-chrome', color: '#f8fafc', metalness: 0.05, roughness: 0.04, transmission: 0.92, ior: 1.48, thickness: 1.2, clearcoat: 1.0, clearcoatRoughness: 0.02, envMapIntensity: 1.9 },
+  { id: 'prism-edge', label: 'Prism Edge', category: 'Trending Effects', swatch: 'linear-gradient(135deg,#09090b,#06b6d4,#f97316,#ec4899)', env: 'neon-dark', color: '#0f172a', metalness: 0.25, roughness: 0.06, transmission: 0.35, ior: 1.85, thickness: 1.1, iridescence: 1.0, iridescenceIOR: 1.45, emissive: '#0ea5e9', emissiveIntensity: 0.32, clearcoat: 1.0, texture: 'holo-prism', bumpScale: 0.004, envMapIntensity: 2.1 },
+  { id: 'frosted-rainbow', label: 'Frosted Rainbow', category: 'Trending Effects', swatch: 'linear-gradient(135deg,#fda4af,#fde047,#67e8f9,#c084fc)', env: 'holo-prism', color: '#ffffff', metalness: 0.12, roughness: 0.22, transmission: 0.32, ior: 1.52, thickness: 1.0, iridescence: 1.0, iridescenceIOR: 1.38, clearcoat: 0.85, texture: 'holo-prism', envMapIntensity: 1.85 },
+  { id: 'obsidian-rim', label: 'Obsidian Rim', category: 'Trending Effects', swatch: 'linear-gradient(135deg,#18181b,#27272a,#f97316)', env: 'warm-amber', color: '#18181b', metalness: 0.45, roughness: 0.36, emissive: '#ff5a00', emissiveIntensity: 0.95, clearcoat: 0.85, envMapIntensity: 1.5 },
+  { id: 'purple-aura', label: 'Purple Aura', category: 'Trending Effects', swatch: 'linear-gradient(135deg,#1e1b4b,#6d28d9,#e879f9)', env: 'neon-dark', color: '#2e1065', metalness: 0.25, roughness: 0.22, emissive: '#a855f7', emissiveIntensity: 1.1, clearcoat: 0.9, envMapIntensity: 1.6 },
+  { id: 'solar-eclipse', label: 'Solar Eclipse', category: 'Trending Effects', swatch: 'linear-gradient(135deg,#fb923c,#38bdf8,#c084fc,#09090b)', env: 'warm-amber', color: '#1e1b4b', metalness: 0.35, roughness: 0.28, emissive: '#f97316', emissiveIntensity: 0.85, iridescence: 0.85, clearcoat: 0.9, envMapIntensity: 1.75 },
+  { id: 'cyber-frosted', label: 'Cyber Frosted', category: 'Trending Effects', swatch: 'linear-gradient(135deg,#60a5fa,#818cf8,#c084fc)', env: 'holo-prism', color: '#93c5fd', metalness: 0.18, roughness: 0.24, transmission: 0.35, ior: 1.45, thickness: 0.95, iridescence: 0.65, clearcoat: 0.75, texture: 'cosmic-indigo' as any, envMapIntensity: 1.75 },
+  { id: 'glossy-jelly', label: 'Glossy Jelly', category: 'Trending Effects', swatch: 'linear-gradient(135deg,#0284c7,#38bdf8,#e0f2fe)', env: 'studio-chrome', color: '#2563eb', metalness: 0.05, roughness: 0.08, transmission: 0.35, ior: 1.42, clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 1.6 },
+  { id: 'soft-clay-blue', label: 'Soft Clay', category: 'Trending Effects', swatch: 'linear-gradient(135deg,#60a5fa,#3b82f6,#1d4ed8)', env: 'studio-chrome', color: '#3b82f6', metalness: 0.0, roughness: 0.78, clearcoat: 0.08, envMapIntensity: 0.95 },
+  { id: 'matte-pastel', label: 'Matte Pastel', category: 'Trending Effects', swatch: 'linear-gradient(135deg,#fbcfe8,#ddd6fe,#bfdbfe)', env: 'studio-chrome', color: '#c4b5fd', metalness: 0.0, roughness: 0.72, sheen: 0.4, sheenColor: '#ffffff', envMapIntensity: 0.95 },
+  { id: 'satin-ceramic', label: 'Satin Ceramic', category: 'Trending Effects', swatch: 'linear-gradient(135deg,#ffffff,#e2e8f0,#94a3b8)', env: 'studio-chrome', color: '#f1f5f9', metalness: 0.02, roughness: 0.22, clearcoat: 0.85, clearcoatRoughness: 0.08, envMapIntensity: 1.35 },
+  { id: 'chrome-liquid', label: 'Chrome Liquid', category: 'Trending Effects', swatch: 'linear-gradient(135deg,#ffffff,#cbd5e1,#0f172a)', env: 'studio-chrome', color: '#ffffff', metalness: 1.0, roughness: 0.02, clearcoat: 0.85, clearcoatRoughness: 0.02, envMapIntensity: 1.95 },
+
   // 1. Forged Chrome (8)
   { id: 'chrome-clean', label: 'Chrome Clean', category: 'Forged Chrome', swatch: 'linear-gradient(135deg,#fff,#9ca3af,#111827)', env: 'studio-chrome', color: '#ffffff', metalness: 1.0, roughness: 0.05, clearcoat: 0.45, clearcoatRoughness: 0.04, envMapIntensity: 1.7 },
   { id: 'rough-chrome', label: 'Rough Chrome', category: 'Forged Chrome', swatch: 'linear-gradient(135deg,#e5e7eb,#6b7280,#374151)', env: 'studio-chrome', color: '#e5e7eb', metalness: 0.96, roughness: 0.28, envMapIntensity: 1.4 },

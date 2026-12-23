@@ -6,6 +6,11 @@ export type { ColorPreset } from './presets';
 export type SceneEnvironment =
   | 'auto'
   | 'studio'
+  | 'softbox'
+  | 'contrast'
+  | 'ring-light'
+  | 'top-light'
+  | 'daylight'
   | 'sunset'
   | 'dawn'
   | 'night'
@@ -17,17 +22,23 @@ export type SceneEnvironment =
 export const SCENE_ENVIRONMENTS: {
   id: SceneEnvironment;
   label: string;
+  group: 'studio' | 'color';
   swatch: string;
 }[] = [
-  { id: 'auto', label: 'Auto', swatch: 'linear-gradient(135deg,#e4e4e7,#71717a,#18181b)' },
-  { id: 'studio', label: 'Studio', swatch: 'linear-gradient(180deg,#ffffff,#3f3f46,#09090b)' },
-  { id: 'sunset', label: 'Sunset', swatch: 'linear-gradient(180deg,#fb923c,#1e293b,#38bdf8)' },
-  { id: 'dawn', label: 'Dawn', swatch: 'linear-gradient(180deg,#fbcfe8,#818cf8,#1e1b4b)' },
-  { id: 'night', label: 'Night', swatch: 'linear-gradient(180deg,#1e3a8a,#020617,#38bdf8)' },
-  { id: 'shop', label: 'Shop', swatch: 'linear-gradient(180deg,#ffffff,#cbd5e1,#475569)' },
-  { id: 'woods', label: 'Woods', swatch: 'linear-gradient(180deg,#bef264,#15803d,#052e16)' },
-  { id: 'loft', label: 'Loft', swatch: 'linear-gradient(180deg,#fde68a,#78716c,#1c1917)' },
-  { id: 'city', label: 'City', swatch: 'linear-gradient(180deg,#22d3ee,#0f172a,#ec4899)' },
+  { id: 'auto', label: 'Auto', group: 'studio', swatch: 'linear-gradient(135deg,#e4e4e7,#71717a,#18181b)' },
+  { id: 'studio', label: 'Studio', group: 'studio', swatch: 'linear-gradient(180deg,#ffffff,#3f3f46,#09090b)' },
+  { id: 'softbox', label: 'Softbox', group: 'studio', swatch: 'linear-gradient(180deg,#f8fafc,#94a3b8,#334155)' },
+  { id: 'contrast', label: 'Contrast', group: 'studio', swatch: 'linear-gradient(180deg,#ffffff,#09090b,#000000)' },
+  { id: 'ring-light', label: 'Ring light', group: 'studio', swatch: 'radial-gradient(circle,#09090b 32%,#ffffff 44%,#09090b 58%)' },
+  { id: 'top-light', label: 'Top light', group: 'studio', swatch: 'linear-gradient(180deg,#ffffff 0%,#27272a 38%,#09090b 100%)' },
+  { id: 'daylight', label: 'Daylight', group: 'studio', swatch: 'linear-gradient(180deg,#f0f9ff,#bae6fd,#64748b)' },
+  { id: 'shop', label: 'Shop', group: 'studio', swatch: 'linear-gradient(180deg,#ffffff,#cbd5e1,#475569)' },
+  { id: 'loft', label: 'Loft', group: 'studio', swatch: 'linear-gradient(180deg,#fde68a,#78716c,#1c1917)' },
+  { id: 'sunset', label: 'Sunset', group: 'color', swatch: 'linear-gradient(180deg,#fb923c,#1e293b,#38bdf8)' },
+  { id: 'dawn', label: 'Dawn', group: 'color', swatch: 'linear-gradient(180deg,#fbcfe8,#818cf8,#1e1b4b)' },
+  { id: 'night', label: 'Night', group: 'color', swatch: 'linear-gradient(180deg,#1e3a8a,#020617,#38bdf8)' },
+  { id: 'woods', label: 'Woods', group: 'color', swatch: 'linear-gradient(180deg,#bef264,#15803d,#052e16)' },
+  { id: 'city', label: 'City', group: 'color', swatch: 'linear-gradient(180deg,#22d3ee,#0f172a,#ec4899)' },
 ];
 
 export type AnyEnvKey = EnvStyle | Exclude<SceneEnvironment, 'auto'>;
@@ -69,6 +80,93 @@ const ENV_PALETTES: Record<AnyEnvKey, EnvPalette> = {
     lights: [
       { x: 0.35, y: 0.25, rx: 190, ry: 110, color: 'rgba(255,255,255,0.8)' },
       { x: 0.78, y: 0.42, rx: 140, ry: 150, color: 'rgba(226,232,240,0.65)' },
+    ],
+  },
+  softbox: {
+    stops: [
+      [0.0, '#ffffff'],
+      [0.25, '#e2e8f0'],
+      [0.5, '#475569'],
+      [0.75, '#cbd5e1'],
+      [1.0, '#f8fafc'],
+    ],
+    softboxes: [
+      { x: 0.32, y: 0.24, w: 0.48, h: 0.24, color: 'rgba(255,255,255,0.96)', angle: -0.08 },
+      { x: 0.72, y: 0.32, w: 0.38, h: 0.22, color: 'rgba(241,245,249,0.9)', angle: 0.08 },
+      { x: 0.5, y: 0.7, w: 0.7, h: 0.14, color: 'rgba(255,255,255,0.72)' },
+    ],
+    lights: [
+      { x: 0.35, y: 0.28, rx: 280, ry: 180, color: 'rgba(255,255,255,0.85)' },
+      { x: 0.72, y: 0.48, rx: 240, ry: 180, color: 'rgba(226,232,240,0.75)' },
+    ],
+  },
+  contrast: {
+    stops: [
+      [0.0, '#09090b'],
+      [0.28, '#020203'],
+      [0.5, '#000000'],
+      [0.74, '#09090b'],
+      [1.0, '#18181b'],
+    ],
+    softboxes: [
+      { x: 0.26, y: 0.18, w: 0.28, h: 0.05, color: 'rgba(255,255,255,1.0)', angle: -0.18 },
+      { x: 0.76, y: 0.26, w: 0.2, h: 0.04, color: 'rgba(255,255,255,0.95)', angle: 0.16 },
+      { x: 0.5, y: 0.78, w: 0.45, h: 0.03, color: 'rgba(244,244,245,0.85)' },
+    ],
+    lights: [
+      { x: 0.26, y: 0.2, rx: 120, ry: 50, color: 'rgba(255,255,255,0.95)' },
+    ],
+  },
+  'ring-light': {
+    stops: [
+      [0.0, '#09090b'],
+      [0.35, '#111113'],
+      [0.55, '#050507'],
+      [1.0, '#18181b'],
+    ],
+    softboxes: [
+      { x: 0.5, y: 0.3, w: 0.36, h: 0.06, color: 'rgba(255,255,255,1.0)' },
+      { x: 0.5, y: 0.62, w: 0.36, h: 0.06, color: 'rgba(255,255,255,0.95)' },
+      { x: 0.3, y: 0.46, w: 0.06, h: 0.28, color: 'rgba(255,255,255,0.95)' },
+      { x: 0.7, y: 0.46, w: 0.06, h: 0.28, color: 'rgba(255,255,255,0.95)' },
+    ],
+    lights: [
+      { x: 0.5, y: 0.46, rx: 210, ry: 210, color: 'rgba(255,255,255,0.65)' },
+    ],
+  },
+  'top-light': {
+    stops: [
+      [0.0, '#ffffff'],
+      [0.2, '#e4e4e7'],
+      [0.42, '#18181b'],
+      [0.65, '#09090b'],
+      [1.0, '#09090b'],
+    ],
+    softboxes: [
+      { x: 0.5, y: 0.14, w: 0.68, h: 0.16, color: 'rgba(255,255,255,1.0)' },
+      { x: 0.5, y: 0.28, w: 0.42, h: 0.06, color: 'rgba(244,244,245,0.85)' },
+    ],
+    lights: [
+      { x: 0.5, y: 0.16, rx: 280, ry: 120, color: 'rgba(255,255,255,0.92)' },
+    ],
+  },
+  daylight: {
+    stops: [
+      [0.0, '#ffffff'],
+      [0.22, '#e0f2fe'],
+      [0.46, '#bae6fd'],
+      [0.62, '#64748b'],
+      [0.82, '#cbd5e1'],
+      [1.0, '#f8fafc'],
+    ],
+    softboxes: [
+      { x: 0.36, y: 0.2, w: 0.52, h: 0.2, color: 'rgba(255,255,255,0.96)', angle: -0.06 },
+      { x: 0.72, y: 0.34, w: 0.32, h: 0.16, color: 'rgba(224,242,254,0.88)', angle: 0.1 },
+      { x: 0.5, y: 0.72, w: 0.75, h: 0.12, color: 'rgba(241,245,249,0.72)' },
+    ],
+    lights: [
+      { x: 0.4, y: 0.24, rx: 280, ry: 160, color: 'rgba(255,255,255,0.85)' },
+      { x: 0.76, y: 0.46, rx: 200, ry: 150, color: 'rgba(186,230,253,0.72)' },
     ],
   },
   sunset: {
