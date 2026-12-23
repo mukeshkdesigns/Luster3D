@@ -1,0 +1,628 @@
+import { useEffect, useImperativeHandle, useRef, forwardRef } from 'react';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
+import { OBJExporter } from 'three/examples/jsm/exporters/OBJExporter.js';
+import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js';
+import { ColorPreset, SceneEnvironment, createLiquidChromeEnvironment } from '../engine/studioEnv';
+import { getPresetById } from '../engine/presets';
+import { createLiquidChromeMaterial } from '../engine/materials';
+import { buildChrome3DIcon } from '../engine/iconTo3D';
+
+export type CameraPreset = 'hero' | 'heroLeft' | 'tilt' | 'iso' | 'front';
+export type BgMode = 'white' | 'dark' | 'transparent';
+export type MotionMode = 'orbit' | 'spin' | 'tumble' | 'reveal' | 'pulse';
+
+export interface StudioConfig {
+  sourceType: 'svg' | 'image';
+  svgContent: string;
+  imageUrl: string;
+  colorPreset: ColorPreset;
+  envMode: SceneEnvironment;
+  depth: number;
+  bevel: number;
+  envRotation: number;
+  shine: number;
+  invertMask: boolean;
+  bgMode: BgMode;
+  bgColor: string;
+  autoRotate: boolean;
+  motionMode: MotionMode;
+  motionSpeed: number;
+  motionPlaying: boolean;
+}
+
+export type Export3DFormat = 'glb' | 'obj' | 'stl';
+
+export interface ChromeViewportHandle {
+  setCameraPreset: (preset: CameraPreset) => void;
+  exportPng: (size: number, transparent?: boolean) => Promise<string>;
+  recordVideo: (
+    durationSec: number,
+    size: number,
+    fps: number,
+    watermark: boolean,
+    onProgress: (pct: number) => void
+  ) => Promise<Blob>;
+  export3D: (format: Export3DFormat) => Promise<Blob>;
+  getCanvas: () => HTMLCanvasElement | null;
+}
+
+interface Props {
+  config: StudioConfig;
+}
+
+const CAMERA_POSITIONS: Record<CameraPreset, [number, number, number]> = {
+  hero: [2.5, 1.65, 6.4],
+  heroLeft: [-2.5, 1.65, 6.4],
+  tilt: [1.5, 0.85, 6.8],
+  iso: [3.6, 2.8, 5.6],
+  front: [0, 0, 7.2],
+};
+
+function disposeObject(obj: THREE.Object3D) {
+  obj.traverse((child) => {
+    if (child instanceof THREE.Mesh) {
+      child.geometry?.dispose();
+      if (Array.isArray(child.material)) {
+        child.material.forEach((m) => m.dispose());
+      } else {
+        child.material?.dispose();
+      }
+    }
+  });
+}
+
+export const ChromeViewport = forwardRef<ChromeViewportHandle, Props>(({ config }, ref) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const sceneRef = useRef<THREE.Scene | null>(null);
+  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
+  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
+  const controlsRef = useRef<OrbitControls | null>(null);
+  const composerRef = useRef<EffectComposer | null>(null);
+  const bloomPassRef = useRef<UnrealBloomPass | null>(null);
+  const iconGroupRef = useRef<THREE.Group | null>(null);
+  const envTexRef = useRef<THREE.Texture | null>(null);
+  const introRef = useRef<{ active: boolean; elapsed: number; duration: number; kind: 'icon' | 'preset' }>({
+    active: true,
+    elapsed: 0,
+    duration: 0.58,
+    kind: 'icon',
+  });
+  const lastSourceKeyRef = useRef<string>('');
+  const recordingRef = useRef<boolean>(false);
+  const configRef = useRef(config);
+  configRef.current = config;
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const scene = new THREE.Scene();
+    sceneRef.current = scene;
+
+    // Balanced studio fill so HDRI environment & dark metals retain rich contrast
+    const ambientLight = new THREE.AmbientLight('#ffffff', 0.08);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.DirectionalLight('#ffffff', 0.75);
+    keyLight.position.set(4, 6, 5);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight('#bae6fd', 0.45);
+    rimLight.position.set(-5, 3, -4);
+    scene.add(rimLight);
+
+    const width = container.clientWidth || 800;
+    const height = container.clientHeight || 600;
+
+    const camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 100);
+    camera.position.set(...CAMERA_POSITIONS.hero);
+    cameraRef.current = camera;
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      preserveDrawingBuffer: true,
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(width, height);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    rendererRef.current = renderer;
+
+    container.appendChild(renderer.domElement);
+
+    const renderTarget = new THREE.WebGLRenderTarget(width, height, {
+      type: THREE.HalfFloatType,
+      samples: 4,
+    });
+    const composer = new EffectComposer(renderer, renderTarget);
+    composer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    composer.setSize(width, height);
+
+    const renderPass = new RenderPass(scene, camera);
+    composer.addPass(renderPass);
+
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(width, height),
+      0.34, // strength
+      0.55, // radius
+      0.72  // threshold (balanced so Magenta/Orange bloom equally with Cyan/Lime)
+    );
+    composer.addPass(bloomPass);
+    bloomPassRef.current = bloomPass;
+
+    const outputPass = new OutputPass();
+    composer.addPass(outputPass);
+    composerRef.current = composer;
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.minDistance = 2.5;
+    controls.maxDistance = 12;
+    controlsRef.current = controls;
+
+    const handleResize = () => {
+      if (!container || !rendererRef.current || !cameraRef.current || !composerRef.current) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w === 0 || h === 0) return;
+      cameraRef.current.aspect = w / h;
+      cameraRef.current.updateProjectionMatrix();
+      rendererRef.current.setSize(w, h);
+      composerRef.current.setSize(w, h);
+    };
+
+    const ro = new ResizeObserver(handleResize);
+    ro.observe(container);
+
+    let animId = 0;
+    let lastTime = performance.now();
+    let motionTime = 0;
+
+    const animate = () => {
+      animId = requestAnimationFrame(animate);
+      const now = performance.now();
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      const cfg = configRef.current;
+      controls.autoRotate = cfg.autoRotate;
+      controls.autoRotateSpeed = 1.6 * cfg.motionSpeed;
+      controls.update();
+
+      const group = iconGroupRef.current;
+      if (group) {
+        let baseX = 0;
+        let baseY = 0;
+        let baseRotX = 0;
+        let baseRotY = 0;
+        let baseRotZ = 0;
+        let baseScale = 1;
+
+        if (cfg.motionPlaying || recordingRef.current) {
+          motionTime += dt * cfg.motionSpeed;
+          const t = motionTime;
+          if (cfg.motionMode === 'orbit') {
+            baseY = Math.sin(t * 1.4) * 0.14;
+            baseRotX = Math.cos(t * 0.7) * 0.14;
+            baseRotY = Math.sin(t * 0.85) * 0.45;
+          } else if (cfg.motionMode === 'spin') {
+            baseRotY = t * 1.15;
+          } else if (cfg.motionMode === 'tumble') {
+            baseRotX = Math.sin(t * 0.9) * 0.6;
+            baseRotY = t * 1.05;
+            baseRotZ = Math.cos(t * 0.7) * 0.3;
+          } else if (cfg.motionMode === 'reveal') {
+            const cycle = (t * 0.42) % 1;
+            const ease = 1 - Math.pow(1 - Math.min(1, cycle * 1.5), 3);
+            baseY = (1 - ease) * -0.25;
+            baseRotY = (1 - ease) * -Math.PI * 0.9 + Math.sin(t * 1.1) * 0.12;
+            baseScale = 0.72 + ease * 0.28;
+          } else if (cfg.motionMode === 'pulse') {
+            baseScale = 1 + Math.sin(t * 2.4) * 0.06;
+            baseY = Math.sin(t * 2.4) * 0.05;
+            baseRotY = Math.sin(t * 1.2) * 0.18;
+          }
+        }
+
+        // Welcome / Apply entrance animation
+        const intro = introRef.current;
+        if (intro.active) {
+          intro.elapsed += dt;
+          const p = Math.min(1, intro.elapsed / intro.duration);
+          const easeOut = 1 - Math.pow(1 - p, 3);
+          if (intro.kind === 'icon') {
+            baseScale *= 0.62 + 0.38 * easeOut;
+            baseRotY += (1 - easeOut) * -0.85;
+            baseY += (1 - easeOut) * -0.22;
+          } else {
+            baseScale *= 0.9 + 0.1 * easeOut;
+            baseRotY += (1 - easeOut) * 0.28;
+          }
+          if (p >= 1) intro.active = false;
+        }
+
+        group.position.set(baseX, baseY, 0);
+        group.rotation.set(baseRotX, baseRotY, baseRotZ);
+        group.scale.setScalar(baseScale);
+      }
+
+      if (cfg.bgMode === 'transparent') {
+        renderer.render(scene, camera);
+      } else {
+        composer.render();
+      }
+    };
+    animate();
+
+    return () => {
+      cancelAnimationFrame(animId);
+      ro.disconnect();
+      controls.dispose();
+      composer.dispose();
+      renderTarget.dispose();
+      if (envTexRef.current) envTexRef.current.dispose();
+      if (iconGroupRef.current) disposeObject(iconGroupRef.current);
+      renderer.dispose();
+      if (renderer.domElement.parentNode === container) {
+        container.removeChild(renderer.domElement);
+      }
+    };
+  }, []);
+
+  // Update Liquid Chrome Environment & Background
+  useEffect(() => {
+    const scene = sceneRef.current;
+    const renderer = rendererRef.current;
+    if (!scene || !renderer) return;
+
+    if (envTexRef.current) {
+      envTexRef.current.dispose();
+    }
+    const envStyle =
+      config.envMode === 'auto'
+        ? getPresetById(config.colorPreset).env
+        : config.envMode;
+    const envTex = createLiquidChromeEnvironment(renderer, envStyle, config.envRotation);
+    scene.environment = envTex;
+    envTexRef.current = envTex;
+
+    scene.background =
+      config.bgMode === 'transparent'
+        ? null
+        : new THREE.Color(config.bgColor || (config.bgMode === 'dark' ? '#212121' : '#ffffff'));
+
+    if (bloomPassRef.current) {
+      bloomPassRef.current.strength = config.shine;
+    }
+  }, [config.colorPreset, config.envMode, config.envRotation, config.shine, config.bgMode, config.bgColor]);
+
+  // Rebuild 3D Chrome Icon Mesh (geometry only changes on source/depth/bevel/invert)
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+
+    let cancelled = false;
+
+    const rebuild = async () => {
+      const material = createLiquidChromeMaterial(configRef.current.colorPreset);
+      const source =
+        config.sourceType === 'svg'
+          ? { type: 'svg' as const, svg: config.svgContent }
+          : { type: 'image' as const, url: config.imageUrl };
+
+      const group = await buildChrome3DIcon(source, {
+        depth: config.depth,
+        bevel: config.bevel,
+        invertMask: config.invertMask,
+        material,
+      });
+
+      if (cancelled) {
+        disposeObject(group);
+        return;
+      }
+
+      if (iconGroupRef.current) {
+        scene.remove(iconGroupRef.current);
+        disposeObject(iconGroupRef.current);
+      }
+
+      scene.add(group);
+      iconGroupRef.current = group;
+
+      const sourceKey = `${config.sourceType}:${config.svgContent}:${config.imageUrl}`;
+      if (lastSourceKeyRef.current !== sourceKey) {
+        lastSourceKeyRef.current = sourceKey;
+        introRef.current = { active: true, elapsed: 0, duration: 0.58, kind: 'icon' };
+      }
+    };
+
+    rebuild().catch((err) => {
+      console.error('Chrome 3D build failed:', err);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    config.sourceType,
+    config.svgContent,
+    config.imageUrl,
+    config.depth,
+    config.bevel,
+    config.invertMask,
+  ]);
+
+  // Swap material instantly when colorPreset changes (no geometry rebuild)
+  useEffect(() => {
+    const group = iconGroupRef.current;
+    if (!group) return;
+
+    const newMaterial = createLiquidChromeMaterial(config.colorPreset);
+    const oldMaterials = new Set<THREE.Material>();
+
+    group.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        if (Array.isArray(child.material)) {
+          child.material.forEach((m) => oldMaterials.add(m));
+        } else if (child.material) {
+          oldMaterials.add(child.material);
+        }
+        child.material = newMaterial;
+      }
+    });
+
+    oldMaterials.forEach((m) => m.dispose());
+  }, [config.colorPreset]);
+
+  useImperativeHandle(ref, () => ({
+    setCameraPreset(preset: CameraPreset) {
+      const cam = cameraRef.current;
+      const controls = controlsRef.current;
+      if (!cam || !controls) return;
+      cam.position.set(...CAMERA_POSITIONS[preset]);
+      controls.target.set(0, 0, 0);
+      controls.update();
+    },
+    async exportPng(size: number, transparent = false): Promise<string> {
+      const renderer = rendererRef.current;
+      const composer = composerRef.current;
+      const scene = sceneRef.current;
+      const camera = cameraRef.current;
+      const container = containerRef.current;
+      if (!renderer || !scene || !camera || !container) {
+        throw new Error('Renderer not ready');
+      }
+
+      const prevW = container.clientWidth;
+      const prevH = container.clientHeight;
+      const prevPixelRatio = renderer.getPixelRatio();
+      const prevAspect = camera.aspect;
+      const prevBg = scene.background;
+      const useTransparent = transparent || configRef.current.bgMode === 'transparent';
+
+      if (useTransparent) {
+        scene.background = null;
+      }
+
+      renderer.setPixelRatio(1);
+      renderer.setSize(size, size, false);
+      composer?.setPixelRatio(1);
+      composer?.setSize(size, size);
+      camera.aspect = 1;
+      camera.updateProjectionMatrix();
+      if (useTransparent || !composer) {
+        renderer.render(scene, camera);
+      } else {
+        composer.render();
+      }
+
+      const dataUrl = renderer.domElement.toDataURL('image/png');
+
+      scene.background = prevBg;
+      renderer.setPixelRatio(prevPixelRatio);
+      renderer.setSize(prevW, prevH, false);
+      composer?.setPixelRatio(prevPixelRatio);
+      composer?.setSize(prevW, prevH);
+      camera.aspect = prevAspect;
+      camera.updateProjectionMatrix();
+      if (configRef.current.bgMode === 'transparent' || !composer) {
+        renderer.render(scene, camera);
+      } else {
+        composer.render();
+      }
+
+      return dataUrl;
+    },
+    async recordVideo(
+      durationSec: number,
+      size: number,
+      fps: number,
+      watermark: boolean,
+      onProgress: (pct: number) => void
+    ): Promise<Blob> {
+      const renderer = rendererRef.current;
+      const composer = composerRef.current;
+      const camera = cameraRef.current;
+      const container = containerRef.current;
+      if (!renderer || !camera || !container) {
+        throw new Error('Renderer not ready');
+      }
+
+      const prevW = container.clientWidth;
+      const prevH = container.clientHeight;
+      const prevPixelRatio = renderer.getPixelRatio();
+      const prevAspect = camera.aspect;
+
+      renderer.setPixelRatio(1);
+      renderer.setSize(size, size, false);
+      composer?.setPixelRatio(1);
+      composer?.setSize(size, size);
+      camera.aspect = 1;
+      camera.updateProjectionMatrix();
+
+      // Composite canvas so we can stamp the Luster3D corner watermark cleanly
+      const recCanvas = document.createElement('canvas');
+      recCanvas.width = size;
+      recCanvas.height = size;
+      const recCtx = recCanvas.getContext('2d')!;
+
+      // Preload Luster3D logo for corner watermark (light text for dark bg, dark text for light bg)
+      let wmLogo: HTMLImageElement | null = null;
+      if (watermark) {
+        const bgHex = (configRef.current.bgColor || '#212121').toLowerCase();
+        const isLightBg =
+          configRef.current.bgMode !== 'transparent' &&
+          (bgHex === '#ffffff' || bgHex === '#f4f4f5');
+        wmLogo = await new Promise<HTMLImageElement | null>((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => resolve(null);
+          img.src = isLightBg
+            ? `${import.meta.env.BASE_URL}luster3d-logo-dark.webp`
+            : `${import.meta.env.BASE_URL}luster3d-logo.webp`;
+        });
+      }
+
+      const drawWatermark = () => {
+        if (!watermark) return;
+        const pad = Math.round(size * 0.035);
+        const logoH = Math.max(18, Math.round(size * 0.028));
+        const aspect = wmLogo && wmLogo.naturalHeight > 0 ? wmLogo.naturalWidth / wmLogo.naturalHeight : 3.2;
+        const logoW = Math.round(logoH * aspect);
+        const x = size - pad - logoW;
+        const y = size - pad - logoH;
+
+        recCtx.save();
+        recCtx.globalAlpha = 0.88;
+        if (wmLogo) {
+          recCtx.drawImage(wmLogo, x, y, logoW, logoH);
+        } else {
+          const fontSize = Math.max(13, logoH);
+          recCtx.font = `600 ${fontSize}px Inter, sans-serif`;
+          recCtx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+          recCtx.textAlign = 'right';
+          recCtx.textBaseline = 'bottom';
+          recCtx.fillText('Luster3D', size - pad, size - pad);
+        }
+        recCtx.restore();
+      };
+
+      const stream = recCanvas.captureStream(fps);
+      const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+        ? 'video/webm;codecs=vp9'
+        : 'video/webm';
+      const recorder = new MediaRecorder(stream, {
+        mimeType,
+        videoBitsPerSecond: 6_000_000,
+      });
+
+      const chunks: BlobPart[] = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunks.push(e.data);
+      };
+
+      const done = new Promise<Blob>((resolve) => {
+        recorder.onstop = () => {
+          resolve(new Blob(chunks, { type: 'video/webm' }));
+        };
+      });
+
+      recordingRef.current = true;
+      recorder.start(100);
+      const start = performance.now();
+      const totalMs = durationSec * 1000;
+
+      await new Promise<void>((resolve) => {
+        const tick = () => {
+          recCtx.clearRect(0, 0, size, size);
+          recCtx.drawImage(renderer.domElement, 0, 0, size, size);
+          drawWatermark();
+
+          const elapsed = performance.now() - start;
+          const pct = Math.min(100, Math.round((elapsed / totalMs) * 100));
+          onProgress(pct);
+          if (elapsed >= totalMs) {
+            resolve();
+          } else {
+            requestAnimationFrame(tick);
+          }
+        };
+        requestAnimationFrame(tick);
+      });
+
+      recorder.stop();
+      const blob = await done;
+      recordingRef.current = false;
+
+      renderer.setPixelRatio(prevPixelRatio);
+      renderer.setSize(prevW, prevH, false);
+      composer?.setPixelRatio(prevPixelRatio);
+      composer?.setSize(prevW, prevH);
+      camera.aspect = prevAspect;
+      camera.updateProjectionMatrix();
+
+      return blob;
+    },
+    async export3D(format: Export3DFormat): Promise<Blob> {
+      const group = iconGroupRef.current;
+      if (!group) throw new Error('3D icon not ready');
+
+      if (format === 'obj') {
+        const exporter = new OBJExporter();
+        const text = exporter.parse(group);
+        return new Blob([text], { type: 'text/plain' });
+      }
+
+      if (format === 'stl') {
+        const exporter = new STLExporter();
+        const res = exporter.parse(group, { binary: true });
+        const part: BlobPart =
+          res instanceof DataView
+            ? new Uint8Array(res.buffer as ArrayBuffer, res.byteOffset, res.byteLength)
+            : res;
+        return new Blob([part], {
+          type: 'application/octet-stream',
+        });
+      }
+
+      const exporter = new GLTFExporter();
+      return await new Promise<Blob>((resolve, reject) => {
+        exporter.parse(
+          group,
+          (result) => {
+            if (result instanceof ArrayBuffer) {
+              resolve(new Blob([result], { type: 'model/gltf-binary' }));
+            } else {
+              resolve(
+                new Blob([JSON.stringify(result)], { type: 'model/gltf+json' })
+              );
+            }
+          },
+          (err) => reject(err),
+          { binary: true }
+        );
+      });
+    },
+    getCanvas() {
+      return rendererRef.current?.domElement ?? null;
+    },
+  }));
+
+  return (
+    <div
+      ref={containerRef}
+      className={`viewport-canvas ${config.bgMode === 'transparent' ? 'checkerboard' : ''}`}
+    />
+  );
+});
+
+ChromeViewport.displayName = 'ChromeViewport';
