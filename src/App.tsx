@@ -44,6 +44,7 @@ import {
 import { SCENE_ENVIRONMENTS } from './engine/studioEnv';
 import { renderPresetThumbnails } from './engine/thumbnailRenderer';
 import { CopperOrbitIcon } from './components/CopperOrbitIcon';
+import { HeroAdBanner } from './components/HeroAdBanner';
 
 interface TactileSliderProps {
   label: string;
@@ -962,16 +963,7 @@ export function App() {
             </p>
           </div>
 
-          {!isPro && (
-            <div className="cw-hero-ad-slot" aria-label="Advertisement">
-              <div className="cw-hero-ad-dev-box">
-                <span className="cw-hero-ad-title">Ad Space · 728×90 Leaderboard</span>
-                <span className="cw-hero-ad-sub">
-                  Standard 728×90 desktop · adaptive on smaller screens
-                </span>
-              </div>
-            </div>
-          )}
+          {!isPro && <HeroAdBanner />}
         </div>
 
         {activeNav === 'icons' ? (

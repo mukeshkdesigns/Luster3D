@@ -474,6 +474,13 @@ body,
   display: block;
   border-radius: 10px;
   min-height: 90px;
+  overflow: hidden;
+}
+
+.cw-hero-banner-ad {
+  width: 728px;
+  max-width: 100%;
+  min-height: 90px;
 }
 
 .cw-hero-ad-dev-box {
