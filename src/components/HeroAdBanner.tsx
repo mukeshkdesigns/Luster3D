@@ -8,8 +8,7 @@ declare global {
 
 /**
  * Renders the Luster3D Google AdSense banner inside the TypePair-style hero ad slot.
- * Waits for adsbygoogle.js + non-zero layout width, locks height to 728x90 (320x50 mobile),
- * and collapses cleanly if AdSense marks the slot unfilled.
+ * Matches TypePair's fixedCssSizing 728x90 (320x50 mobile) setup and collapses cleanly if unfilled.
  */
 export const HeroAdBanner: React.FC = () => {
   const insRef = useRef<HTMLModElement | null>(null);
@@ -51,8 +50,7 @@ export const HeroAdBanner: React.FC = () => {
       schedulePush();
     } else if (scriptEl) {
       scriptEl.addEventListener('load', schedulePush, { once: true });
-      // Fallback in case load already fired before listener attached
-      timerId = window.setTimeout(tryPush, 400);
+      timerId = window.setTimeout(tryPush, 350);
     } else {
       schedulePush();
     }
@@ -96,10 +94,9 @@ export const HeroAdBanner: React.FC = () => {
         <ins
           ref={insRef}
           className="adsbygoogle"
-          style={{ display: 'inline-block', width: '728px', height: '90px' }}
+          style={{ display: 'inline-block' }}
           data-ad-client="ca-pub-5727264568055843"
           data-ad-slot="2851007420"
-          data-ad-format="horizontal"
           data-full-width-responsive="false"
         />
       </div>
