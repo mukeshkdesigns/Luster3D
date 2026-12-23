@@ -44,7 +44,6 @@ import {
 import { SCENE_ENVIRONMENTS } from './engine/studioEnv';
 import { renderPresetThumbnails } from './engine/thumbnailRenderer';
 import { CopperOrbitIcon } from './components/CopperOrbitIcon';
-import { HeroAdBanner } from './components/HeroAdBanner';
 
 interface TactileSliderProps {
   label: string;
@@ -942,29 +941,18 @@ export function App() {
           </div>
         </header>
 
-        <div className="hero-strip">
-          <div className="hero-info-left">
-            <div className="hero-title-row">
-              <h1>
-                {activeNav === 'icons'
-                  ? directoryMeta.title
-                  : activeSampleIcon
-                    ? `${activeSampleIcon.name} 3D Icon`
-                    : '3D Icon Studio'}{' '}
-                for <span className="hero-serif">Luster</span> Designers
-              </h1>
+        {activeNav === 'icons' && (
+          <div className="hero-strip">
+            <div className="hero-info-left">
+              <div className="hero-title-row">
+                <h1>
+                  {directoryMeta.title} for <span className="hero-serif">Luster</span> Designers
+                </h1>
+              </div>
+              <p className="hero-sub">{directoryMeta.description}</p>
             </div>
-            <p className="hero-sub">
-              {activeNav === 'icons'
-                ? directoryMeta.description
-                : activeSampleIcon
-                  ? activeSampleIcon.description
-                  : 'Convert any flat SVG or PNG into a high-contrast metallic, anodized, or iridescent 3D mark.'}
-            </p>
           </div>
-
-          {!isPro && <HeroAdBanner />}
-        </div>
+        )}
 
         {activeNav === 'icons' ? (
           <div className="icons-directory">
