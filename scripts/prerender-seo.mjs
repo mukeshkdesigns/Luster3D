@@ -64,11 +64,12 @@ function writeSeoPage(relPath, { title, description, canonical, jsonLd, noscript
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="${SITE_ORIGIN}/featured-before-after.jpg" />
     <script id="luster3d-icon-jsonld" type="application/ld+json">${JSON.stringify(jsonLd)}</script>
+    <style>.seo-prerender-shell{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style>
   </head>`;
 
   html = html.replace(/<\/head>/i, headInject);
   if (rootHtml) {
-    html = html.replace(/<div id="root"><\/div>/i, `<div id="root">${rootHtml}</div>`);
+    html = html.replace(/<div id="root"><\/div>/i, `<div id="root"><div class="seo-prerender-shell">${rootHtml}</div></div>`);
   } else if (noscriptHtml) {
     html = html.replace(/<body>/i, `<body>\n    <noscript>${noscriptHtml}</noscript>`);
   }

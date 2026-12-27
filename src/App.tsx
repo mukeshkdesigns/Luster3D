@@ -290,7 +290,7 @@ function getInitialRoute() {
     return { nav: 'studio' as const, icon: SAMPLE_ICONS[0], effect: null, useCase: null };
   }
   if (path === '/' || path === '') {
-    return { nav: 'home' as const, icon: SAMPLE_ICONS[0], effect: null, useCase: null };
+    return { nav: 'home2' as const, icon: SAMPLE_ICONS[0], effect: null, useCase: null };
   }
   return { nav: 'not-found' as const, icon: SAMPLE_ICONS[0], effect: null, useCase: null };
 }
@@ -1359,7 +1359,7 @@ export function App() {
               className="brand-link"
               onClick={(e) => {
                 e.preventDefault();
-                setActiveNav('home');
+                setActiveNav('home2');
                 const homeUrl = `${BASE_PATH}/`;
                 if (window.location.pathname !== homeUrl) {
                   window.history.pushState({}, '', homeUrl);
@@ -1378,17 +1378,17 @@ export function App() {
             </a>
             <nav className="nav-links" aria-label="Primary">
               <button
-                className={`nav-pill ${activeNav === 'home2' ? 'active' : ''}`}
+                className={`nav-pill ${activeNav === 'home2' || activeNav === 'home' ? 'active' : ''}`}
                 onClick={() => {
                   setActiveNav('home2');
                   setConfig((c) => ({ ...c, appIconBadge: false }));
-                  const home2Url = `${BASE_PATH}/home2`;
-                  if (window.location.pathname !== home2Url) {
-                    window.history.pushState({}, '', home2Url);
+                  const homeUrl = `${BASE_PATH}/`;
+                  if (window.location.pathname !== homeUrl) {
+                    window.history.pushState({}, '', homeUrl);
                   }
                 }}
               >
-                Home V2
+                Home
               </button>
               <button
                 className={`nav-pill ${activeNav === 'studio' ? 'active' : ''}`}
@@ -1600,7 +1600,7 @@ export function App() {
                   type="button"
                   className="effect-cta-primary"
                   onClick={() => {
-                    setActiveNav('home');
+                    setActiveNav('home2');
                     window.history.pushState({}, '', `${BASE_PATH}/`);
                   }}
                 >
@@ -2510,7 +2510,7 @@ export function App() {
               page={activeUseCase}
               basePath={BASE_PATH}
               onNavigateHome={() => {
-                setActiveNav('home');
+                setActiveNav('home2');
                 const homeUrl = `${BASE_PATH}/`;
                 if (window.location.pathname !== homeUrl) {
                   window.history.pushState({}, '', homeUrl);
