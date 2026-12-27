@@ -1,9 +1,13 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { ArrowRight, Upload, Sparkles, Layers, ShieldCheck, CheckCircle2, ChevronDown } from 'lucide-react';
 import { EffectSeoPage, EFFECT_SEO_PAGES } from '../engine/effectsSeo';
 import { SAMPLE_ICONS } from '../engine/sampleIcons';
 import { getPresetById } from '../engine/presets';
-import { ChromeViewport, StudioConfig } from './ChromeViewport';
+import type { StudioConfig } from './ChromeViewport';
+
+const LazyChromeViewport = lazy(() =>
+  import('./ChromeViewport').then((m) => ({ default: m.ChromeViewport }))
+);
 
 interface EffectLandingPageProps {
   effect: EffectSeoPage;
@@ -125,7 +129,9 @@ export const EffectLandingPage: React.FC<EffectLandingPageProps> = ({
               style={{ backgroundColor: showcaseBg }}
             >
               <span className="effect-card-tag effect-card-tag-dark">{effect.name}</span>
-              <ChromeViewport config={previewConfig} />
+              <Suspense fallback={<div className="viewport-loading-fallback">Loading 3D...</div>}>
+                <LazyChromeViewport config={previewConfig} />
+              </Suspense>
             </div>
           </div>
         </div>
@@ -205,12 +211,14 @@ export const EffectLandingPage: React.FC<EffectLandingPageProps> = ({
               <span className="effect-card-tag effect-card-tag-dark">
                 After · {effect.name}
               </span>
-              <ChromeViewport
-                config={{
-                  ...previewConfig,
-                  svgContent: SAMPLE_ICONS[0].svg,
-                }}
-              />
+              <Suspense fallback={<div className="viewport-loading-fallback">Loading 3D...</div>}>
+                <LazyChromeViewport
+                  config={{
+                    ...previewConfig,
+                    svgContent: SAMPLE_ICONS[0].svg,
+                  }}
+                />
+              </Suspense>
             </div>
           </div>
         </section>

@@ -45,6 +45,13 @@ export interface StudioConfig {
   shadowOpacity: number;
   shadowSoftness: number;
   transformMode?: TransformMode;
+  appIconBadge?: boolean;
+  appIconTileColor?: string;
+  appIconTileFinish?: 'glossy' | 'matte' | 'glass';
+  appIconTileRadius?: number;
+  appIconTileDepth?: number;
+  appIconTileBevel?: number;
+  appIconLogoGap?: number;
 }
 
 export type Export3DFormat = 'glb' | 'obj' | 'stl';
@@ -99,19 +106,64 @@ function createContactShadowTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function buildConfiguredMaterial(cfg: StudioConfig): THREE.MeshPhysicalMaterial {
-  const mat = createLiquidChromeMaterial(cfg.colorPreset);
-  if (cfg.materialColor) {
-    mat.color.set(cfg.materialColor);
-  }
-  if (cfg.roughness !== null) {
-    mat.roughness = cfg.roughness;
-  }
-  if (cfg.metalness !== null) {
-    mat.metalness = cfg.metalness;
-  }
-  mat.envMapIntensity = (mat.envMapIntensity ?? 1.2) * cfg.envIntensity;
+function buildMaterialFromValues(
+  preset: ColorPreset,
+  color: string | null,
+  roughness: number | null,
+  metalness: number | null,
+  envIntensity: number
+): THREE.MeshPhysicalMaterial {
+  const mat = createLiquidChromeMaterial(preset);
+  if (color) mat.color.set(color);
+  if (roughness !== null) mat.roughness = roughness;
+  if (metalness !== null) mat.metalness = metalness;
+  mat.envMapIntensity = (mat.envMapIntensity ?? 1.2) * envIntensity;
   return mat;
+}
+
+function buildConfiguredMaterial(cfg: StudioConfig): THREE.MeshPhysicalMaterial {
+  return buildMaterialFromValues(
+    cfg.colorPreset,
+    cfg.materialColor,
+    cfg.roughness,
+    cfg.metalness,
+    cfg.envIntensity
+  );
+}
+
+function buildTileMaterial(cfg: StudioConfig): THREE.MeshPhysicalMaterial {
+  const color = new THREE.Color(cfg.appIconTileColor || '#ef4444');
+  const finish = cfg.appIconTileFinish ?? 'glossy';
+  if (finish === 'matte') {
+    return new THREE.MeshPhysicalMaterial({
+      color,
+      metalness: 0.0,
+      roughness: 0.78,
+      clearcoat: 0.08,
+      envMapIntensity: 0.95,
+    });
+  }
+  if (finish === 'glass') {
+    return new THREE.MeshPhysicalMaterial({
+      color,
+      metalness: 0.05,
+      roughness: 0.06,
+      transmission: 0.75,
+      ior: 1.48,
+      thickness: 1.1,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
+      envMapIntensity: 1.65,
+    });
+  }
+  return new THREE.MeshPhysicalMaterial({
+    color,
+    metalness: 0.05,
+    roughness: 0.2,
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.06,
+    envMapIntensity: 1.3,
+  });
 }
 
 function disposeObject(obj: THREE.Object3D) {
@@ -423,12 +475,67 @@ export const ChromeViewport = forwardRef<ChromeViewportHandle, Props>(({ config 
           ? { type: 'svg' as const, svg: config.svgContent }
           : { type: 'image' as const, url: config.imageUrl };
 
-      const group = await buildChrome3DIcon(source, {
-        depth: config.depth,
-        bevel: config.bevel,
-        invertMask: config.invertMask,
-        material,
-      });
+      let group: THREE.Group;
+      if (config.appIconBadge) {
+        const rx = Math.max(0, Math.min(10, config.appIconTileRadius ?? 5.5));
+        const squircleSvg = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="20" height="20" rx="${rx}" fill="#111"/></svg>`;
+        const tileMat = buildTileMaterial(configRef.current);
+
+        const baseGroup = await buildChrome3DIcon(
+          { type: 'svg', svg: squircleSvg },
+          {
+            depth: config.appIconTileDepth ?? config.depth,
+            bevel: config.appIconTileBevel ?? config.bevel,
+            invertMask: false,
+            material: tileMat,
+          }
+        );
+        baseGroup.traverse((c) => {
+          if (c instanceof THREE.Mesh) c.userData.isAppIconTile = true;
+        });
+
+        const logoGroup = await buildChrome3DIcon(source, {
+          depth: Math.max(0.08, config.depth * 0.55),
+          bevel: Math.min(0.05, config.bevel * 0.6),
+          invertMask: config.invertMask,
+          material,
+        });
+
+        const baseBox = new THREE.Box3().setFromObject(baseGroup);
+        const baseSize = new THREE.Vector3();
+        baseBox.getSize(baseSize);
+
+        const logoBox = new THREE.Box3().setFromObject(logoGroup);
+        const logoSize = new THREE.Vector3();
+        logoBox.getSize(logoSize);
+
+        const maxLogoDim = Math.max(logoSize.x, logoSize.y, 0.001);
+        const targetDim = Math.min(baseSize.x, baseSize.y) * 0.62;
+        const s = targetDim / maxLogoDim;
+        logoGroup.scale.setScalar(s);
+
+        const scaledBox = new THREE.Box3().setFromObject(logoGroup);
+        const scaledCenter = new THREE.Vector3();
+        scaledBox.getCenter(scaledCenter);
+        const baseCenter = new THREE.Vector3();
+        baseBox.getCenter(baseCenter);
+
+        const gap = config.appIconLogoGap ?? 0;
+        logoGroup.position.x += baseCenter.x - scaledCenter.x;
+        logoGroup.position.y += baseCenter.y - scaledCenter.y;
+        logoGroup.position.z += baseBox.max.z - scaledBox.min.z - 0.015 + gap;
+
+        group = new THREE.Group();
+        group.add(baseGroup);
+        group.add(logoGroup);
+      } else {
+        group = await buildChrome3DIcon(source, {
+          depth: config.depth,
+          bevel: config.bevel,
+          invertMask: config.invertMask,
+          material,
+        });
+      }
 
       if (cancelled) {
         disposeObject(group);
@@ -463,15 +570,21 @@ export const ChromeViewport = forwardRef<ChromeViewportHandle, Props>(({ config 
     config.imageUrl,
     config.depth,
     config.bevel,
+    config.appIconBadge,
+    config.appIconTileRadius,
+    config.appIconTileDepth,
+    config.appIconTileBevel,
+    config.appIconLogoGap,
     config.invertMask,
   ]);
 
-  // Swap material instantly when colorPreset or surface overrides change (no geometry rebuild)
+  // Swap icon & tile materials independently when presets or surface overrides change
   useEffect(() => {
     const group = iconGroupRef.current;
     if (!group) return;
 
-    const newMaterial = buildConfiguredMaterial(config);
+    const iconMat = buildConfiguredMaterial(config);
+    const tileMat = config.appIconBadge ? buildTileMaterial(config) : null;
     const oldMaterials = new Set<THREE.Material>();
 
     group.traverse((child) => {
@@ -481,7 +594,8 @@ export const ChromeViewport = forwardRef<ChromeViewportHandle, Props>(({ config 
         } else if (child.material) {
           oldMaterials.add(child.material);
         }
-        child.material = newMaterial;
+        child.material =
+          child.userData?.isAppIconTile && tileMat ? tileMat : iconMat;
       }
     });
 
@@ -491,6 +605,9 @@ export const ChromeViewport = forwardRef<ChromeViewportHandle, Props>(({ config 
     config.materialColor,
     config.roughness,
     config.metalness,
+    config.appIconTileColor,
+    config.appIconTileFinish,
+    config.appIconBadge,
     config.envIntensity,
   ]);
 

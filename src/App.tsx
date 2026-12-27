@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Upload,
   Download,
@@ -25,13 +25,10 @@ import {
   Shield,
   MousePointerClick,
   Pause,
-  Move,
-  RotateCw,
-  Maximize2,
+  Rotate3d,
 } from 'lucide-react';
 import { CraftworkColorPicker } from './components/CraftworkColorPicker';
-import {
-  ChromeViewport,
+import type {
   ChromeViewportHandle,
   CameraPreset,
   StudioConfig,
@@ -39,12 +36,26 @@ import {
   TransformMode,
   Export3DFormat,
 } from './components/ChromeViewport';
+
+const LazyChromeViewport = lazy(() =>
+  import('./components/ChromeViewport').then((m) => ({ default: m.ChromeViewport }))
+);
 import { SAMPLE_ICONS, SampleIcon, getIconBySlug } from './engine/sampleIcons';
 import { EffectSeoPage, EFFECT_SEO_PAGES, getEffectBySlug } from './engine/effectsSeo';
 import { EffectLandingPage } from './components/EffectLandingPage';
 import { HomePage } from './components/HomePage';
+import { HomeV2Sections } from './components/HomeV2Sections';
+import { UseCasePageData, getUseCaseBySlug } from './engine/useCasePages';
+import { UseCaseSections } from './components/UseCaseSections';
 import { TypePairFooter } from './components/TypePairFooter';
-import { updateIconSeo, updateDirectorySeo, updateEffectSeo } from './engine/seo';
+import {
+  updateHomeSeo,
+  updateIconSeo,
+  updateDirectorySeo,
+  updateEffectSeo,
+  updateUseCaseSeo,
+  updateNotFoundSeo,
+} from './engine/seo';
 import {
   MATERIAL_PRESETS,
   PRESET_CATEGORIES,
@@ -219,6 +230,13 @@ const DEFAULT_CONFIG: StudioConfig = {
   contactShadow: false,
   shadowOpacity: 0.45,
   shadowSoftness: 0.5,
+  appIconBadge: false,
+  appIconTileColor: '#ef4444',
+  appIconTileFinish: 'glossy',
+  appIconTileRadius: 5.5,
+  appIconTileDepth: 0.22,
+  appIconTileBevel: 0.14,
+  appIconLogoGap: 0,
 };
 
 const MOTION_PRESETS: { id: MotionMode; label: string }[] = [
@@ -247,21 +265,34 @@ function getInitialRoute() {
   if (effectMatch) {
     const foundEffect = getEffectBySlug(effectMatch[1]);
     if (foundEffect) {
-      return { nav: 'effects' as const, icon: SAMPLE_ICONS[0], effect: foundEffect };
+      return { nav: 'effects' as const, icon: SAMPLE_ICONS[0], effect: foundEffect, useCase: null };
     }
+    return { nav: 'not-found' as const, icon: SAMPLE_ICONS[0], effect: null, useCase: null };
   }
   const iconMatch = path.match(/^\/icon\/([^/]+)\/?$/);
   if (iconMatch) {
     const found = getIconBySlug(iconMatch[1]);
-    if (found) return { nav: 'studio' as const, icon: found, effect: null };
+    if (found) return { nav: 'studio' as const, icon: found, effect: null, useCase: null };
+    return { nav: 'not-found' as const, icon: SAMPLE_ICONS[0], effect: null, useCase: null };
+  }
+  const useCaseSlug = path.replace(/^\/+|\/+$/g, '');
+  const foundUseCase = getUseCaseBySlug(useCaseSlug);
+  if (foundUseCase) {
+    return { nav: 'use-case' as const, icon: SAMPLE_ICONS[0], effect: null, useCase: foundUseCase };
   }
   if (path === '/icons' || path === '/icons/') {
-    return { nav: 'icons' as const, icon: SAMPLE_ICONS[0], effect: null };
+    return { nav: 'icons' as const, icon: SAMPLE_ICONS[0], effect: null, useCase: null };
+  }
+  if (path === '/home2' || path === '/home2/') {
+    return { nav: 'home2' as const, icon: SAMPLE_ICONS[0], effect: null, useCase: null };
   }
   if (path === '/studio' || path === '/studio/') {
-    return { nav: 'studio' as const, icon: SAMPLE_ICONS[0], effect: null };
+    return { nav: 'studio' as const, icon: SAMPLE_ICONS[0], effect: null, useCase: null };
   }
-  return { nav: 'home' as const, icon: SAMPLE_ICONS[0], effect: null };
+  if (path === '/' || path === '') {
+    return { nav: 'home' as const, icon: SAMPLE_ICONS[0], effect: null, useCase: null };
+  }
+  return { nav: 'not-found' as const, icon: SAMPLE_ICONS[0], effect: null, useCase: null };
 }
 
 export function App() {
@@ -277,7 +308,7 @@ export function App() {
     () =>
       initialRoute.effect
         ? getPresetById(initialRoute.effect.presetId).category
-        : 'Precious Metals'
+        : 'Trending Effects'
   );
   const [activeEffect, setActiveEffect] = useState<EffectSeoPage | null>(
     initialRoute.effect
@@ -286,14 +317,38 @@ export function App() {
   const catMenuRef = useRef<HTMLDivElement>(null);
   const [canvasAspect, setCanvasAspect] = useState<'16:9' | '4:3' | '1:1' | '9:16'>('4:3');
   const [transformMode, setTransformMode] = useState<TransformMode>('rotate');
-  const [leftTab, setLeftTab] = useState<'icons' | 'shapes' | 'text' | 'import'>('icons');
+  const [leftTab, setLeftTab] = useState<'icons' | 'shapes' | 'text' | 'import'>(
+    () => (initialRoute.useCase?.slug === 'app-icon' ? 'import' : 'icons')
+  );
+  const [appIconNeedsUpload, setAppIconNeedsUpload] = useState<boolean>(
+    () => initialRoute.useCase?.slug === 'app-icon'
+  );
+  const [uploadNotice, setUploadNotice] = useState(false);
+  const uploadNoticeTimerRef = useRef<number | null>(null);
   const [textDraft, setTextDraft] = useState('3D');
   const [textFont, setTextFont] = useState<'sans' | 'serif' | 'mono'>('sans');
   const [iconFilter, setIconFilter] = useState<'All' | 'Brand' | 'UI'>('All');
   const [iconSubFilter, setIconSubFilter] = useState<string>('all');
   const [iconSort, setIconSort] = useState<'default' | 'az'>('default');
   const [gridCols, setGridCols] = useState<2 | 3 | 4>(4);
-  const [activeNav, setActiveNav] = useState<'home' | 'studio' | 'icons' | 'effects'>(initialRoute.nav);
+  const [activeNav, setActiveNav] = useState<'home' | 'home2' | 'studio' | 'icons' | 'effects' | 'use-case' | 'not-found'>(initialRoute.nav);
+  const [activeUseCase, setActiveUseCase] = useState<UseCasePageData | null>(initialRoute.useCase);
+
+  const isAppIconLocked =
+    activeNav === 'use-case' && activeUseCase?.slug === 'app-icon' && appIconNeedsUpload;
+
+  const promptUploadFirst = (e: React.SyntheticEvent) => {
+    if (!isAppIconLocked) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setUploadNotice(true);
+    if (uploadNoticeTimerRef.current) {
+      window.clearTimeout(uploadNoticeTimerRef.current);
+    }
+    uploadNoticeTimerRef.current = window.setTimeout(() => {
+      setUploadNotice(false);
+    }, 2600);
+  };
   const [isPro, setIsPro] = useState(false);
   const [proModalOpen, setProModalOpen] = useState(false);
 
@@ -340,6 +395,21 @@ export function App() {
               ? 'white'
               : 'dark',
           shine: initialRoute.effect.shine,
+        }
+      : initialRoute.useCase
+      ? {
+          sourceType: 'svg',
+          svgContent: initialRoute.useCase.preset.svgContent,
+          colorPreset: initialRoute.useCase.preset.colorPreset,
+          envMode: initialRoute.useCase.preset.envMode,
+          bgColor: initialRoute.useCase.preset.bgColor,
+          bgMode: initialRoute.useCase.preset.bgMode,
+          depth: initialRoute.useCase.preset.depth,
+          bevel: initialRoute.useCase.preset.bevel,
+          shine: initialRoute.useCase.preset.shine,
+          motionMode: initialRoute.useCase.preset.motionMode,
+          motionPlaying: initialRoute.useCase.preset.motionPlaying,
+          appIconBadge: initialRoute.useCase.slug === 'app-icon',
         }
       : {}),
   }));
@@ -509,14 +579,20 @@ export function App() {
 
   // Update Google SEO meta tags & JSON-LD structured data per page / filter / effect
   useEffect(() => {
-    if (activeNav === 'icons') {
+    if (activeNav === 'not-found') {
+      updateNotFoundSeo();
+    } else if (activeNav === 'use-case' && activeUseCase) {
+      updateUseCaseSeo(activeUseCase);
+    } else if (activeNav === 'home' || activeNav === 'home2') {
+      updateHomeSeo();
+    } else if (activeNav === 'icons') {
       updateDirectorySeo(directoryMeta, filteredSamples);
     } else if (activeEffect) {
       updateEffectSeo(activeEffect);
     } else {
       updateIconSeo(activeSampleIcon, activeColorLabel);
     }
-  }, [activeNav, directoryMeta, filteredSamples, activeEffect, activeSampleIcon, activeColorLabel]);
+  }, [activeNav, activeUseCase, directoryMeta, filteredSamples, activeEffect, activeSampleIcon, activeColorLabel]);
 
   // Handle browser Back/Forward navigation for /icon/<slug> and /icons
   useEffect(() => {
@@ -534,9 +610,11 @@ export function App() {
 
   const selectIconPage = (item: SampleIcon) => {
     setActiveSampleId(item.id);
+    setAppIconNeedsUpload(false);
     setActiveNav('studio');
     setConfig((c) => ({
       ...c,
+      appIconBadge: false,
       sourceType: 'svg',
       svgContent: item.svg,
     }));
@@ -553,12 +631,14 @@ export function App() {
       reader.onload = () => {
         const text = String(reader.result || '');
         setActiveSampleId('');
+        setAppIconNeedsUpload(false);
         setConfig((c) => ({ ...c, sourceType: 'svg', svgContent: text }));
       };
       reader.readAsText(file);
     } else if (file.type.startsWith('image/')) {
       const url = URL.createObjectURL(file);
       setActiveSampleId('');
+      setAppIconNeedsUpload(false);
       setConfig((c) => ({ ...c, sourceType: 'image', imageUrl: url }));
     }
   };
@@ -679,12 +759,32 @@ export function App() {
   };
 
   const handleReset = () => {
-    setConfig((c) => ({
-      ...DEFAULT_CONFIG,
-      sourceType: c.sourceType,
-      svgContent: c.svgContent,
-      imageUrl: c.imageUrl,
-    }));
+    if (activeNav === 'use-case' && activeUseCase) {
+      setActiveCategory('Trending Effects');
+      setConfig((c) => ({
+        ...DEFAULT_CONFIG,
+        sourceType: c.sourceType,
+        svgContent: c.svgContent,
+        imageUrl: c.imageUrl,
+        colorPreset: activeUseCase.preset.colorPreset,
+        envMode: activeUseCase.preset.envMode,
+        bgColor: activeUseCase.preset.bgColor,
+        bgMode: activeUseCase.preset.bgMode,
+        depth: activeUseCase.preset.depth,
+        bevel: activeUseCase.preset.bevel,
+        shine: activeUseCase.preset.shine,
+        motionMode: activeUseCase.preset.motionMode,
+        motionPlaying: activeUseCase.preset.motionPlaying,
+        appIconBadge: activeUseCase.slug === 'app-icon',
+      }));
+    } else {
+      setConfig((c) => ({
+        ...DEFAULT_CONFIG,
+        sourceType: c.sourceType,
+        svgContent: c.svgContent,
+        imageUrl: c.imageUrl,
+      }));
+    }
     setActivePreset('hero');
     viewportRef.current?.setCameraPreset('hero');
   };
@@ -703,8 +803,8 @@ export function App() {
       onDragLeave={() => setDragOver(false)}
       onDrop={handleDrop}
     >
-      {/* Left Collapsible Catalog Sidebar (hidden on Home, full 100vh elsewhere) */}
-      {activeNav !== 'home' && (
+      {/* Left Collapsible Catalog Sidebar (hidden on Home/404, full 100vh elsewhere) */}
+      {activeNav !== 'home' && activeNav !== 'not-found' && (
       <aside
         className={`left-rail ${leftCollapsed ? 'collapsed' : ''}`}
         aria-label="Icon Catalog"
@@ -1274,8 +1374,24 @@ export function App() {
             </a>
             <nav className="nav-links" aria-label="Primary">
               <button
+                className={`nav-pill ${activeNav === 'home2' ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveNav('home2');
+                  setConfig((c) => ({ ...c, appIconBadge: false }));
+                  const home2Url = `${BASE_PATH}/home2`;
+                  if (window.location.pathname !== home2Url) {
+                    window.history.pushState({}, '', home2Url);
+                  }
+                }}
+              >
+                Home V2
+              </button>
+              <button
                 className={`nav-pill ${activeNav === 'studio' ? 'active' : ''}`}
-                onClick={() => setActiveNav('studio')}
+                onClick={() => {
+                  setActiveNav('studio');
+                  setConfig((c) => ({ ...c, appIconBadge: false }));
+                }}
               >
                 Studio
               </button>
@@ -1459,13 +1575,46 @@ export function App() {
             }}
             onSelectEffectPage={(eff) => {
               setActiveEffect(eff);
-              const nextUrl = `${BASE_PATH}/effect/${eff.slug}`;
+              const nextUrl = `${BASE_PATH}/effect/${eff.slug}/`;
               if (window.location.pathname !== nextUrl) {
                 window.history.pushState({}, '', nextUrl);
               }
               document.querySelector('.effect-landing-scroll')?.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           />
+        ) : activeNav === 'not-found' ? (
+          <div className="not-found-page">
+            <div className="not-found-card">
+              <span className="effect-kicker">404</span>
+              <h1>Page Not Found</h1>
+              <p>
+                The page you requested does not exist on Luster3D. Jump back to the 3D Icon Maker
+                or explore one of our specialized converters below.
+              </p>
+              <div className="effect-hero-actions">
+                <button
+                  type="button"
+                  className="effect-cta-primary"
+                  onClick={() => {
+                    setActiveNav('home');
+                    window.history.pushState({}, '', `${BASE_PATH}/`);
+                  }}
+                >
+                  Go to Luster3D Home
+                </button>
+                <button
+                  type="button"
+                  className="effect-cta-secondary"
+                  onClick={() => {
+                  setActiveNav('studio');
+                  setConfig((c) => ({ ...c, appIconBadge: false }));
+                }}
+                >
+                  Open 3D Studio
+                </button>
+              </div>
+            </div>
+          </div>
         ) : activeNav === 'icons' ? (
           <div className="icons-directory">
             <div className="tp-archive-bar">
@@ -1599,7 +1748,10 @@ export function App() {
             </div>
           </div>
         ) : (
-        <div className="studio-body">
+        <div className={activeNav === 'home2' || activeNav === 'use-case' ? 'home2-scroll' : 'studio-body'}>
+          {activeNav === 'home2' || activeNav === 'use-case' ? (
+            <div className="home2-tool-stage">
+              <div className="studio-body">
           {/* Center Workspace */}
         <main className="center-stage">
 
@@ -1616,16 +1768,49 @@ export function App() {
                   : undefined
               }
             >
-              <ChromeViewport
-                ref={viewportRef}
-                config={{
-                  ...config,
-                  transformMode,
-                  motionPlaying: exportModalOpen
-                    ? exportTab === 'video'
-                    : config.motionPlaying,
-                }}
-              />
+              {!(
+                activeNav === 'use-case' &&
+                activeUseCase?.slug === 'app-icon' &&
+                appIconNeedsUpload
+              ) && (
+                <Suspense fallback={<div className="viewport-loading-fallback">Loading 3D Studio...</div>}>
+                  <LazyChromeViewport
+                    ref={viewportRef}
+                    config={{
+                      ...config,
+                      transformMode,
+                      motionPlaying: exportModalOpen
+                        ? exportTab === 'video'
+                        : config.motionPlaying,
+                    }}
+                  />
+                </Suspense>
+              )}
+              {activeNav === 'use-case' &&
+                activeUseCase?.slug === 'app-icon' &&
+                appIconNeedsUpload &&
+                !dragOver && (
+                  <div
+                    className="canvas-upload-prompt"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <div className="canvas-upload-box" role="button" tabIndex={0}>
+                      <Upload size={26} />
+                      <strong>Upload your logo</strong>
+                      <span>Drop an SVG or PNG file here, or click to browse</span>
+                      <button
+                        type="button"
+                        className="canvas-upload-skip"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setAppIconNeedsUpload(false);
+                        }}
+                      >
+                        Preview sample squircle
+                      </button>
+                    </div>
+                  </div>
+                )}
               {dragOver && (
                 <div className="drop-overlay">
                   <Upload size={32} />
@@ -1636,18 +1821,13 @@ export function App() {
           </div>
 
           {/* Bottom Canvas Action Bar */}
-          <div className="canvas-action-bar">
+          <div
+            className="canvas-action-bar"
+            onPointerDownCapture={promptUploadFirst}
+            onClickCapture={promptUploadFirst}
+          >
             <div className="cw-dock-pill">
               <div className="cw-dock-group" role="group" aria-label="Transform tool">
-                <button
-                  type="button"
-                  className={`cw-tool-btn ${transformMode === 'move' ? 'active' : ''}`}
-                  onClick={() => setTransformMode('move')}
-                  title="Move (W)"
-                  aria-label="Move"
-                >
-                  <Move size={14} />
-                </button>
                 <button
                   type="button"
                   className={`cw-tool-btn ${transformMode === 'rotate' ? 'active' : ''}`}
@@ -1655,16 +1835,7 @@ export function App() {
                   title="Rotate (E)"
                   aria-label="Rotate"
                 >
-                  <RotateCw size={14} />
-                </button>
-                <button
-                  type="button"
-                  className={`cw-tool-btn ${transformMode === 'scale' ? 'active' : ''}`}
-                  onClick={() => setTransformMode('scale')}
-                  title="Scale (R)"
-                  aria-label="Scale"
-                >
-                  <Maximize2 size={14} />
+                  <Rotate3d size={14} />
                 </button>
               </div>
 
@@ -1681,6 +1852,37 @@ export function App() {
               >
                 {config.motionPlaying ? <Pause size={14} /> : <Play size={14} />}
               </button>
+
+              <span className="cw-dock-sep" aria-hidden="true" />
+
+              <div className="cw-angle-group" role="group" aria-label="Camera angle">
+                {(
+                  [
+                    { id: 'hero', label: 'Hero 3D' },
+                    { id: 'heroLeft', label: 'Left' },
+                    { id: 'tilt', label: 'Tilt' },
+                    { id: 'iso', label: 'Iso' },
+                    { id: 'front', label: 'Front' },
+                  ] as { id: CameraPreset; label: string }[]
+                ).map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    title={p.label}
+                    aria-label={p.label}
+                    className={`cw-angle-btn ${activePreset === p.id ? 'active' : ''}`}
+                    onClick={() => {
+                      setActivePreset(p.id);
+                      viewportRef.current?.setCameraPreset(p.id);
+                    }}
+                  >
+                    <span
+                      className={`angle-mini angle-mini-${p.id}`}
+                      style={{ background: getPresetById(config.colorPreset).swatch }}
+                    />
+                  </button>
+                ))}
+              </div>
 
               <span className="cw-dock-sep" aria-hidden="true" />
 
@@ -1713,86 +1915,107 @@ export function App() {
         </main>
 
         {/* Right Inspector Panel */}
-        <aside className="inspector-rail" aria-label="Material & Geometry Inspector">
+        <aside
+          className="inspector-rail"
+          aria-label="Material & Geometry Inspector"
+          onPointerDownCapture={promptUploadFirst}
+          onClickCapture={promptUploadFirst}
+        >
           <div className="inspector-scroll">
-            {/* Accordion 1: Subject Angle */}
-            <div className="acc-section">
-              <button
-                className="acc-trigger"
-                onClick={() => toggleSection('angle')}
-              >
-                <span className="acc-title">Angle</span>
-                <span className="acc-meta">
-                  <span>
-                    {
-                      (
-                        {
-                          hero: 'Hero 3D',
-                          heroLeft: 'Left',
-                          tilt: 'Tilt',
-                          iso: 'Iso',
-                          front: 'Front',
-                        } as Record<CameraPreset, string>
-                      )[activePreset]
-                    }
-                  </span>
-                  {openSections.angle ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                </span>
-              </button>
-              {openSections.angle && (
-                <div className="acc-body">
-                  <div className="camera-angle-grid">
-                    {(
-                      [
-                        { id: 'hero', label: 'Hero 3D' },
-                        { id: 'heroLeft', label: 'Left' },
-                        { id: 'tilt', label: 'Tilt' },
-                        { id: 'iso', label: 'Iso' },
-                        { id: 'front', label: 'Front' },
-                      ] as { id: CameraPreset; label: string }[]
-                    ).map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        title={p.label}
-                        className={`angle-card ${activePreset === p.id ? 'active' : ''}`}
-                        onClick={() => {
-                          setActivePreset(p.id);
-                          viewportRef.current?.setCameraPreset(p.id);
-                        }}
-                      >
-                        <span
-                          className={`angle-mini angle-mini-${p.id}`}
-                          style={{ background: getPresetById(config.colorPreset).swatch }}
-                        />
-                      </button>
-                    ))}
-                  </div>
+            {config.appIconBadge && (
+              <div className="acc-section">
+                <div className="acc-trigger" style={{ cursor: 'default' }}>
+                  <span className="acc-title">App Icon Tile</span>
                 </div>
-              )}
-            </div>
-
+                <div className="acc-body">
+                  <div className="cw-bg-row">
+                    <span className="cw-row-label">Color</span>
+                    <CraftworkColorPicker
+                      value={config.appIconTileColor || '#ef4444'}
+                      onChange={(hex) =>
+                        setConfig((c) => ({ ...c, appIconTileColor: hex }))
+                      }
+                    />
+                  </div>
+                  <div className="cw-bg-row">
+                    <span className="cw-row-label">Finish</span>
+                    <div className="segmented-control" role="group" aria-label="Tile finish">
+                      {(['glossy', 'matte', 'glass'] as const).map((f) => (
+                        <button
+                          key={f}
+                          type="button"
+                          className={`segmented-opt ${(config.appIconTileFinish ?? 'glossy') === f ? 'active' : ''}`}
+                          onClick={() =>
+                            setConfig((c) => ({ ...c, appIconTileFinish: f }))
+                          }
+                        >
+                          {f.charAt(0).toUpperCase() + f.slice(1)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <TactileSlider
+                    label="Tile Roundness"
+                    valueDisplay={`${Math.round(((config.appIconTileRadius ?? 5.5) / 10) * 100)}%`}
+                    value={config.appIconTileRadius ?? 5.5}
+                    min={0}
+                    max={10}
+                    step={0.5}
+                    onChange={(v) => setConfig((c) => ({ ...c, appIconTileRadius: v }))}
+                  />
+                  <TactileSlider
+                    label="Tile Thickness"
+                    valueDisplay={(config.appIconTileDepth ?? 0.22).toFixed(2)}
+                    value={config.appIconTileDepth ?? 0.22}
+                    min={0.06}
+                    max={0.5}
+                    step={0.02}
+                    onChange={(v) => setConfig((c) => ({ ...c, appIconTileDepth: v }))}
+                  />
+                  <TactileSlider
+                    label="Tile Edge"
+                    valueDisplay={(config.appIconTileBevel ?? 0.14).toFixed(2)}
+                    value={config.appIconTileBevel ?? 0.14}
+                    min={0.02}
+                    max={0.25}
+                    step={0.01}
+                    onChange={(v) => setConfig((c) => ({ ...c, appIconTileBevel: v }))}
+                  />
+                  <TactileSlider
+                    label="Logo Distance"
+                    valueDisplay={(config.appIconLogoGap ?? 0).toFixed(2)}
+                    value={config.appIconLogoGap ?? 0}
+                    min={0}
+                    max={0.35}
+                    step={0.01}
+                    onChange={(v) => setConfig((c) => ({ ...c, appIconLogoGap: v }))}
+                  />
+                </div>
+              </div>
+            )}
             {/* Accordion 2: Material & Surface Finish */}
             <div className="acc-section">
               <div className="sticky-presets-head">
-                <button
-                  className="acc-trigger"
-                  onClick={() => toggleSection('presets')}
-                >
-                  <span className="acc-title">Material</span>
-                  <span className="acc-meta">
-                    <span>{activeColorLabel}</span>
-                    {openSections.presets ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                  </span>
-                </button>
-                {openSections.presets && (
+                <div className="cw-material-head-row">
+                  <button
+                    type="button"
+                    className="acc-title"
+                    style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
+                    onClick={() => toggleSection('presets')}
+                  >
+                    <span>Material</span>
+                    {openSections.presets ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                  </button>
                   <div className="cw-cat-dropdown" ref={catMenuRef}>
                     <button
                       type="button"
                       className={`cw-dropdown-btn ${catMenuOpen ? 'open' : ''}`}
                       aria-haspopup="listbox"
                       aria-expanded={catMenuOpen}
-                      onClick={() => setCatMenuOpen((o) => !o)}
+                      onClick={() => {
+                        if (!openSections.presets) toggleSection('presets');
+                        setCatMenuOpen((o) => !o);
+                      }}
                     >
                       <span className="cw-dropdown-label">
                         <span>{activeCategory}</span>
@@ -1827,7 +2050,7 @@ export function App() {
                       </div>
                     )}
                   </div>
-                )}
+                </div>
               </div>
               {openSections.presets && (
                 <div className="acc-body" style={{ paddingTop: 12 }}>
@@ -2144,21 +2367,30 @@ export function App() {
 
             {/* Accordion 4: Motion (Bottom) */}
             <div className="acc-section">
-              <button
-                className="acc-trigger"
-                onClick={() => toggleSection('motion')}
-              >
+              <div className="acc-trigger" style={{ cursor: 'default' }}>
                 <span className="acc-title">Motion</span>
-                <span className="acc-meta tabular">
-                  <span>
-                    {config.motionPlaying
-                      ? `${MOTION_PRESETS.find((m) => m.id === config.motionMode)?.label ?? 'Orbit'} · ${config.motionSpeed.toFixed(1)}×`
-                      : 'Paused'}
-                  </span>
-                  {openSections.motion ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                </span>
-              </button>
-              {openSections.motion && (
+                <div className="segmented-control" role="group" aria-label="Motion toggle">
+                  <button
+                    type="button"
+                    className={`segmented-opt ${!config.motionPlaying ? 'active' : ''}`}
+                    onClick={() =>
+                      setConfig((c) => ({ ...c, motionPlaying: false }))
+                    }
+                  >
+                    Off
+                  </button>
+                  <button
+                    type="button"
+                    className={`segmented-opt ${config.motionPlaying ? 'active' : ''}`}
+                    onClick={() =>
+                      setConfig((c) => ({ ...c, motionPlaying: true }))
+                    }
+                  >
+                    On
+                  </button>
+                </div>
+              </div>
+              {config.motionPlaying && (
                 <div className="acc-body">
                   <div className="motion-grid">
                     {MOTION_PRESETS.map((m) => (
@@ -2167,14 +2399,13 @@ export function App() {
                         type="button"
                         title={m.label}
                         className={`angle-card ${
-                          config.motionMode === m.id && config.motionPlaying ? 'active' : ''
+                          config.motionMode === m.id ? 'active' : ''
                         }`}
                         onClick={() =>
                           setConfig((c) => ({
                             ...c,
                             motionMode: m.id,
-                            motionPlaying:
-                              c.motionMode === m.id ? !c.motionPlaying : true,
+                            motionPlaying: true,
                           }))
                         }
                       >
@@ -2212,9 +2443,148 @@ export function App() {
             </div>
           </div>
         </aside>
+              </div>
+            </div>
+          ) : null}
+          {activeNav === 'home2' && (
+            <HomeV2Sections
+              basePath={BASE_PATH}
+              onOpenIcons={() => {
+                setActiveNav('icons');
+                const iconsUrl = `${BASE_PATH}/icons`;
+                if (window.location.pathname !== iconsUrl) {
+                  window.history.pushState({}, '', iconsUrl);
+                }
+              }}
+              onSelectIcon={(item) => {
+                setActiveSampleId(item.id);
+                setConfig((c) => ({
+                  ...c,
+                  sourceType: 'svg',
+                  svgContent: item.svg,
+                }));
+              }}
+              onSelectEffect={(eff) => {
+                setActiveEffect(eff);
+                setActiveNav('effects');
+                const nextUrl = `${BASE_PATH}/effect/${eff.slug}`;
+                if (window.location.pathname !== nextUrl) {
+                  window.history.pushState({}, '', nextUrl);
+                }
+              }}
+              onScrollToTool={() => {
+                document.querySelector('.home2-scroll')?.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              footer={
+                <TypePairFooter
+                  theme={theme}
+                  basePath={BASE_PATH}
+                  assetUrl={assetUrl}
+                  onNavigateStudio={() => setActiveNav('studio')}
+                  onNavigateIcons={() => {
+                    setActiveNav('icons');
+                    const iconsUrl = `${BASE_PATH}/icons`;
+                    if (window.location.pathname !== iconsUrl) {
+                      window.history.pushState({}, '', iconsUrl);
+                    }
+                  }}
+                  onSelectEffect={(eff) => {
+                    setActiveEffect(eff);
+                    setActiveNav('effects');
+                    const nextUrl = `${BASE_PATH}/effect/${eff.slug}`;
+                    if (window.location.pathname !== nextUrl) {
+                      window.history.pushState({}, '', nextUrl);
+                    }
+                  }}
+                />
+              }
+            />
+          )}
+          {activeNav === 'use-case' && activeUseCase && (
+            <UseCaseSections
+              page={activeUseCase}
+              basePath={BASE_PATH}
+              onNavigateHome={() => {
+                setActiveNav('home');
+                const homeUrl = `${BASE_PATH}/`;
+                if (window.location.pathname !== homeUrl) {
+                  window.history.pushState({}, '', homeUrl);
+                }
+              }}
+              onSelectUseCase={(uc) => {
+                setActiveUseCase(uc);
+                setLeftTab(uc.slug === 'app-icon' ? 'import' : 'icons');
+                setAppIconNeedsUpload(uc.slug === 'app-icon');
+                setActiveCategory(getPresetById(uc.preset.colorPreset).category);
+                setConfig((c) => ({
+                  ...c,
+                  sourceType: 'svg',
+                  svgContent: uc.preset.svgContent,
+                  colorPreset: uc.preset.colorPreset,
+                  envMode: uc.preset.envMode,
+                  bgColor: uc.preset.bgColor,
+                  bgMode: uc.preset.bgMode,
+                  depth: uc.preset.depth,
+                  bevel: uc.preset.bevel,
+                  shine: uc.preset.shine,
+                  motionMode: uc.preset.motionMode,
+                  motionPlaying: uc.preset.motionPlaying,
+                  appIconBadge: uc.slug === 'app-icon',
+                  materialColor: null,
+                  roughness: null,
+                  metalness: null,
+                }));
+                setActiveNav('use-case');
+                const nextUrl = `${BASE_PATH}/${uc.slug}/`;
+                if (window.location.pathname !== nextUrl) {
+                  window.history.pushState({}, '', nextUrl);
+                }
+                document.querySelector('.home2-scroll')?.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              footer={
+                <TypePairFooter
+                  theme={theme}
+                  basePath={BASE_PATH}
+                  assetUrl={assetUrl}
+                  onNavigateStudio={() => setActiveNav('studio')}
+                  onNavigateIcons={() => {
+                    setActiveNav('icons');
+                    const iconsUrl = `${BASE_PATH}/icons/`;
+                    if (window.location.pathname !== iconsUrl) {
+                      window.history.pushState({}, '', iconsUrl);
+                    }
+                  }}
+                  onSelectEffect={(eff) => {
+                    setActiveEffect(eff);
+                    setActiveNav('effects');
+                    const nextUrl = `${BASE_PATH}/effect/${eff.slug}/`;
+                    if (window.location.pathname !== nextUrl) {
+                      window.history.pushState({}, '', nextUrl);
+                    }
+                  }}
+                />
+              }
+            />
+          )}
         </div>
         )}
       </div>
+
+      {uploadNotice && isAppIconLocked && (
+        <div className="upload-first-toast" role="alert">
+          <Upload size={14} />
+          <span>Please upload your logo or icon first</span>
+          <button
+            type="button"
+            onClick={() => {
+              setUploadNotice(false);
+              fileInputRef.current?.click();
+            }}
+          >
+            Upload
+          </button>
+        </div>
+      )}
 
       {/* Export Modal (2-Column: Big Preview Left + Settings/Actions Right) */}
       {exportModalOpen && (

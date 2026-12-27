@@ -1,5 +1,6 @@
 import { SampleIcon } from './sampleIcons';
 import { EffectSeoPage } from './effectsSeo';
+import { UseCasePageData } from './useCasePages';
 
 function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
   let el = document.querySelector(`meta[${attr}="${key}"]`) as HTMLMetaElement | null;
@@ -9,6 +10,62 @@ function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
     document.head.appendChild(el);
   }
   el.content = content;
+}
+
+export function updateHomeSeo() {
+  const origin = window.location.origin;
+  const url = `${origin}/luster3d/`;
+  const title = 'Free 3D Icon Maker Online: SVG & PNG to 3D | Luster3D';
+  const description =
+    'Convert flat SVG logos and PNG icons into 3D online for free. Customize 96 materials, animate spins, and export PNG, WebM, or GLB in your browser.';
+
+  document.title = title;
+  upsertMeta('name', 'description', description);
+  upsertMeta(
+    'name',
+    'keywords',
+    '3d icon maker, svg to 3d, png to 3d, free 3d logo maker, 3d icon converter, glb exporter, luster3d'
+  );
+  upsertMeta('property', 'og:type', 'website');
+  upsertMeta('property', 'og:title', title);
+  upsertMeta('property', 'og:description', description);
+  upsertMeta('property', 'og:url', url);
+  upsertMeta('property', 'og:image', `${origin}/luster3d/featured-before-after.jpg`);
+  upsertMeta('name', 'twitter:card', 'summary_large_image');
+  upsertMeta('name', 'twitter:image', `${origin}/luster3d/featured-before-after.jpg`);
+
+  let canonical = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+  if (!canonical) {
+    canonical = document.createElement('link');
+    canonical.rel = 'canonical';
+    document.head.appendChild(canonical);
+  }
+  canonical.href = url;
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'Luster3D',
+    applicationCategory: 'DesignApplication',
+    operatingSystem: 'Web',
+    description,
+    url,
+    image: `${origin}/luster3d/featured-before-after.jpg`,
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+  };
+
+  let ldScript = document.getElementById('luster3d-icon-jsonld') as HTMLScriptElement | null;
+  if (!ldScript) {
+    ldScript = document.createElement('script');
+    ldScript.id = 'luster3d-icon-jsonld';
+    ldScript.type = 'application/ld+json';
+    document.head.appendChild(ldScript);
+  }
+  ldScript.textContent = JSON.stringify(jsonLd);
 }
 
 export function updateIconSeo(icon: SampleIcon | null, activePresetLabel?: string) {
@@ -26,7 +83,7 @@ export function updateIconSeo(icon: SampleIcon | null, activePresetLabel?: strin
 
   const presetPart = activePresetLabel ? ` (${activePresetLabel})` : '';
   const title = `${icon.name} 3D Icon${presetPart} — Free 3D PNG, Video & GLB | Luster3D`;
-  const url = `${origin}/icon/${icon.slug}`;
+  const url = `${origin}/luster3d/icon/${icon.slug}/`;
 
   document.title = title;
   upsertMeta('name', 'description', icon.description);
@@ -67,12 +124,12 @@ export function updateIconSeo(icon: SampleIcon | null, activePresetLabel?: strin
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Luster3D', item: origin },
+          { '@type': 'ListItem', position: 1, name: 'Luster3D', item: `${origin}/luster3d/` },
           {
             '@type': 'ListItem',
             position: 2,
             name: `${icon.category} Icons`,
-            item: `${origin}/icons`,
+            item: `${origin}/luster3d/icons/`,
           },
           { '@type': 'ListItem', position: 3, name: `${icon.name} 3D Icon`, item: url },
         ],
@@ -95,7 +152,7 @@ export function updateDirectorySeo(
   icons: SampleIcon[]
 ) {
   const origin = window.location.origin;
-  const url = `${origin}/icons`;
+  const url = `${origin}/luster3d/icons/`;
   const pageTitle = `${meta.title} — Free 3D PNG, Video & GLB | Luster3D`;
 
   document.title = pageTitle;
@@ -129,14 +186,14 @@ export function updateDirectorySeo(
             '@type': 'ListItem',
             position: idx + 1,
             name: `${item.name} 3D Icon`,
-            url: `${origin}/icon/${item.slug}`,
+            url: `${origin}/luster3d/icon/${item.slug}/`,
           })),
         },
       },
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Luster3D', item: origin },
+          { '@type': 'ListItem', position: 1, name: 'Luster3D', item: `${origin}/luster3d/` },
           { '@type': 'ListItem', position: 2, name: meta.title, item: url },
         ],
       },
@@ -155,7 +212,7 @@ export function updateDirectorySeo(
 
 export function updateEffectSeo(effect: EffectSeoPage) {
   const origin = window.location.origin;
-  const url = `${origin}/effect/${effect.slug}`;
+  const url = `${origin}/luster3d/effect/${effect.slug}/`;
   const pageTitle = `${effect.title} | Luster3D`;
 
   document.title = pageTitle;
@@ -209,7 +266,7 @@ export function updateEffectSeo(effect: EffectSeoPage) {
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Luster3D', item: origin },
+          { '@type': 'ListItem', position: 1, name: 'Luster3D', item: `${origin}/luster3d/` },
           { '@type': 'ListItem', position: 2, name: effect.name, item: url },
         ],
       },
@@ -224,4 +281,73 @@ export function updateEffectSeo(effect: EffectSeoPage) {
     document.head.appendChild(ldScript);
   }
   ldScript.textContent = JSON.stringify(jsonLd);
+}
+
+export function updateUseCaseSeo(page: UseCasePageData) {
+  const origin = window.location.origin;
+  const url = `${origin}/luster3d/${page.slug}/`;
+
+  document.title = page.title;
+  upsertMeta('name', 'description', page.description);
+  upsertMeta('name', 'keywords', `${page.keyword}, 3d icon maker, luster3d`);
+  upsertMeta('property', 'og:type', 'website');
+  upsertMeta('property', 'og:title', page.title);
+  upsertMeta('property', 'og:description', page.description);
+  upsertMeta('property', 'og:url', url);
+  upsertMeta('property', 'og:image', `${origin}/luster3d/featured-before-after.jpg`);
+  upsertMeta('name', 'twitter:card', 'summary_large_image');
+  upsertMeta('name', 'twitter:image', `${origin}/luster3d/featured-before-after.jpg`);
+
+  let canonical = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+  if (!canonical) {
+    canonical = document.createElement('link');
+    canonical.rel = 'canonical';
+    document.head.appendChild(canonical);
+  }
+  canonical.href = url;
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'SoftwareApplication',
+        name: `${page.navLabel} — Luster3D`,
+        applicationCategory: 'DesignApplication',
+        operatingSystem: 'Web',
+        description: page.description,
+        url,
+        image: `${origin}/luster3d/featured-before-after.jpg`,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: page.faqs.map((f) => ({
+          '@type': 'Question',
+          name: f.q,
+          acceptedAnswer: { '@type': 'Answer', text: f.a },
+        })),
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Luster3D', item: `${origin}/luster3d/` },
+          { '@type': 'ListItem', position: 2, name: page.navLabel, item: url },
+        ],
+      },
+    ],
+  };
+
+  let ldScript = document.getElementById('luster3d-icon-jsonld') as HTMLScriptElement | null;
+  if (!ldScript) {
+    ldScript = document.createElement('script');
+    ldScript.id = 'luster3d-icon-jsonld';
+    ldScript.type = 'application/ld+json';
+    document.head.appendChild(ldScript);
+  }
+  ldScript.textContent = JSON.stringify(jsonLd);
+}
+
+export function updateNotFoundSeo() {
+  document.title = '404 — Page Not Found | Luster3D';
+  upsertMeta('name', 'robots', 'noindex');
 }

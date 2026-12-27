@@ -1,8 +1,8 @@
+DirectorySlash On
+ErrorDocument 404 /luster3d/404.html
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /luster3d/
   RewriteRule ^index\.html$ - [L]
-  RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule . /luster3d/index.html [L]
 </IfModule>
