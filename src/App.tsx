@@ -318,10 +318,10 @@ export function App() {
   const [canvasAspect, setCanvasAspect] = useState<'16:9' | '4:3' | '1:1' | '9:16'>('4:3');
   const [transformMode, setTransformMode] = useState<TransformMode>('rotate');
   const [leftTab, setLeftTab] = useState<'icons' | 'shapes' | 'text' | 'import'>(
-    () => (initialRoute.useCase?.slug === 'app-icon' ? 'import' : 'icons')
+    () => (initialRoute.useCase?.slug === '3d-app-icon-maker' ? 'import' : 'icons')
   );
   const [appIconNeedsUpload, setAppIconNeedsUpload] = useState<boolean>(
-    () => initialRoute.useCase?.slug === 'app-icon'
+    () => initialRoute.useCase?.slug === '3d-app-icon-maker'
   );
   const [uploadNotice, setUploadNotice] = useState(false);
   const uploadNoticeTimerRef = useRef<number | null>(null);
@@ -335,7 +335,7 @@ export function App() {
   const [activeUseCase, setActiveUseCase] = useState<UseCasePageData | null>(initialRoute.useCase);
 
   const isAppIconLocked =
-    activeNav === 'use-case' && activeUseCase?.slug === 'app-icon' && appIconNeedsUpload;
+    activeNav === 'use-case' && activeUseCase?.slug === '3d-app-icon-maker' && appIconNeedsUpload;
 
   const promptUploadFirst = (e: React.SyntheticEvent) => {
     if (!isAppIconLocked) return;
@@ -409,7 +409,7 @@ export function App() {
           shine: initialRoute.useCase.preset.shine,
           motionMode: initialRoute.useCase.preset.motionMode,
           motionPlaying: initialRoute.useCase.preset.motionPlaying,
-          appIconBadge: initialRoute.useCase.slug === 'app-icon',
+          appIconBadge: initialRoute.useCase.slug === '3d-app-icon-maker',
         }
       : {}),
   }));
@@ -775,7 +775,7 @@ export function App() {
         shine: activeUseCase.preset.shine,
         motionMode: activeUseCase.preset.motionMode,
         motionPlaying: activeUseCase.preset.motionPlaying,
-        appIconBadge: activeUseCase.slug === 'app-icon',
+        appIconBadge: activeUseCase.slug === '3d-app-icon-maker',
       }));
     } else {
       setConfig((c) => ({
@@ -793,18 +793,9 @@ export function App() {
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  return (
-    <div
-      className="studio-root"
-      onDragOver={(e) => {
-        e.preventDefault();
-        setDragOver(true);
-      }}
-      onDragLeave={() => setDragOver(false)}
-      onDrop={handleDrop}
-    >
-      {/* Left Collapsible Catalog Sidebar (hidden on Home/404, full 100vh elsewhere) */}
-      {activeNav !== 'home' && activeNav !== 'not-found' && (
+  const isScrollableToolPage = activeNav === 'home2' || activeNav === 'use-case';
+
+  const leftRailElement = (
       <aside
         className={`left-rail ${leftCollapsed ? 'collapsed' : ''}`}
         aria-label="Icon Catalog"
@@ -1344,7 +1335,20 @@ export function App() {
             )}
           </div>
         </aside>
-      )}
+  );
+
+  return (
+    <div
+      className="studio-root"
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDragOver(true);
+      }}
+      onDragLeave={() => setDragOver(false)}
+      onDrop={handleDrop}
+    >
+      {/* Left Collapsible Catalog Sidebar (full 100vh on Studio/Icons/Effects; inside tool-stage on Home2/UseCase) */}
+      {activeNav !== 'home' && activeNav !== 'not-found' && !isScrollableToolPage && leftRailElement}
 
       {/* Main Column: Top Header + Workspace Body (shifts smoothly with Left Sidebar) */}
       <div className="main-shell">
@@ -1751,6 +1755,7 @@ export function App() {
         <div className={activeNav === 'home2' || activeNav === 'use-case' ? 'home2-scroll' : 'studio-body'}>
           {activeNav === 'home2' || activeNav === 'use-case' ? (
             <div className="home2-tool-stage">
+              {leftRailElement}
               <div className="studio-body">
           {/* Center Workspace */}
         <main className="center-stage">
@@ -1770,7 +1775,7 @@ export function App() {
             >
               {!(
                 activeNav === 'use-case' &&
-                activeUseCase?.slug === 'app-icon' &&
+                activeUseCase?.slug === '3d-app-icon-maker' &&
                 appIconNeedsUpload
               ) && (
                 <Suspense fallback={<div className="viewport-loading-fallback">Loading 3D Studio...</div>}>
@@ -1787,7 +1792,7 @@ export function App() {
                 </Suspense>
               )}
               {activeNav === 'use-case' &&
-                activeUseCase?.slug === 'app-icon' &&
+                activeUseCase?.slug === '3d-app-icon-maker' &&
                 appIconNeedsUpload &&
                 !dragOver && (
                   <div
@@ -2513,8 +2518,8 @@ export function App() {
               }}
               onSelectUseCase={(uc) => {
                 setActiveUseCase(uc);
-                setLeftTab(uc.slug === 'app-icon' ? 'import' : 'icons');
-                setAppIconNeedsUpload(uc.slug === 'app-icon');
+                setLeftTab(uc.slug === '3d-app-icon-maker' ? 'import' : 'icons');
+                setAppIconNeedsUpload(uc.slug === '3d-app-icon-maker');
                 setActiveCategory(getPresetById(uc.preset.colorPreset).category);
                 setConfig((c) => ({
                   ...c,
@@ -2529,7 +2534,7 @@ export function App() {
                   shine: uc.preset.shine,
                   motionMode: uc.preset.motionMode,
                   motionPlaying: uc.preset.motionPlaying,
-                  appIconBadge: uc.slug === 'app-icon',
+                  appIconBadge: uc.slug === '3d-app-icon-maker',
                   materialColor: null,
                   roughness: null,
                   metalness: null,

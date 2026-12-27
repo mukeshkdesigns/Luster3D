@@ -296,7 +296,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         <section className="effect-section">
           <h2>Common Use Cases</h2>
           <div className="effect-specs-grid">
-            <a href={`${basePath}/app-icon/`} className="effect-info-card">
+            <a href={`${basePath}/3d-app-icon-maker/`} className="effect-info-card">
               <h3>3D App Icon Maker</h3>
               <p>
                 Turn flat product marks and app badges into tactile 3D renders with beveled

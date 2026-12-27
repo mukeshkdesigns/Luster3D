@@ -2,7 +2,7 @@ import { MotionMode } from '../components/ChromeViewport';
 import { SceneEnvironment } from './studioEnv';
 
 export interface UseCasePageData {
-  slug: 'app-icon' | 'spinning-logo' | 'svg-to-3d';
+  slug: '3d-app-icon-maker' | 'spinning-logo' | 'svg-to-3d';
   keyword: string;
   navLabel: string;
   title: string;
@@ -34,15 +34,15 @@ const VECTOR_LOGO_SVG = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/
 
 export const USE_CASE_PAGES: UseCasePageData[] = [
   {
-    slug: 'app-icon',
+    slug: '3d-app-icon-maker',
     keyword: '3d app icon',
     navLabel: '3D App Icon',
-    title: '3D App Icon Maker — Free Online Squircle & Badge Creator | Luster3D',
+    title: 'Free 3D App Icon Maker Online (SVG & PNG) | Luster3D',
     description:
-      'Design a 3D app icon online from any SVG or PNG. Apply glossy glass, clay, or metallic finishes with beveled edges and export transparent PNGs free.',
-    h1: 'Create a 3D App Icon Online',
+      'Make a 3D app icon online from any SVG or PNG. Pick a glossy, matte or glass tile, style materials and lighting, then export. Try Luster3D.',
+    h1: 'Free 3D App Icon Maker Online',
     heroSubtitle:
-      'Turn flat app badges, squircles, and mobile icons into tactile 3D renders with beveled edges and studio lighting—ready for iOS, macOS, and landing pages.',
+      'Turn a flat logo or icon into a 3D app icon in your browser. Drop in an SVG or PNG, place it on a 3D app icon tile, then style the material, lighting and background. Luster3D is a 3D app icon generator for developers, designers and founders who want depth without learning 3D modeling software.',
     preset: {
       svgContent: SQUIRCLE_APP_SVG,
       colorPreset: 'sky-clay',
@@ -54,39 +54,62 @@ export const USE_CASE_PAGES: UseCasePageData[] = [
       shine: 0.42,
       motionMode: 'orbit',
       motionPlaying: false,
-      ctaLabel: 'Customize App Icon in Studio',
+      ctaLabel: 'Open the 3D App Icon Studio',
     },
-    overviewHeading: 'Why Build Your 3D App Icon in Luster3D',
+    overviewHeading: 'Edit a 3D icon online',
     overviewParagraphs: [
-      'A 3D app icon adds depth, specular highlights, and physical presence to product launches, App Store previews, macOS dock replacements, and SaaS feature grids. Instead of setting up lighting rigs in Blender, you can drop your existing SVG mark or PNG glyph into Luster3D and preview tactile finishes in seconds.',
-      'Dial in extrusion depth and bevel radius to get rounded, pillowy squircle edges or crisp metallic chamfers. Export 512px and 1024px PNGs with transparent backgrounds for free, or switch to .glb if you want to embed the 3D icon in a web scene.',
+      'Fine-tune every part of your 3D app icon in the browser and see changes in the preview before you export. There is no modeling software to install.',
     ],
     steps: [
       {
-        title: 'Upload Your App Glyph or Pick Squircle',
-        body: 'Drop an SVG or PNG app icon, or start with the built-in Squircle shape in the Studio sidebar.',
+        title: 'Add your artwork',
+        body: 'Drop an SVG or PNG into the Import tab, or start from the Icons, Shapes or Text tabs.',
       },
       {
-        title: 'Choose Glass, Clay, or Enamel',
-        body: 'Test Glossy Jelly, Soft Clay, Liquid Glass, or Anodized Metal presets and adjust bevel smoothness.',
+        title: 'Set up the tile',
+        body: 'Choose a tile color and a Glossy, Matte or Glass finish. Adjust Tile Roundness, Tile Thickness, Tile Edge and Logo Distance.',
       },
       {
-        title: 'Export Transparent PNG',
-        body: 'Download a clean 1024px transparent PNG (or 4K with Pro) ready for Figma, Framer, or Xcode assets.',
+        title: 'Style the icon',
+        body: 'Pick a material such as Frosted Rainbow, then tune the lighting and background.',
+      },
+      {
+        title: 'Export',
+        body: 'Choose the 1:1 aspect ratio and click Export.',
       },
     ],
     faqs: [
       {
-        q: 'Can I upload a PNG app icon instead of an SVG?',
-        a: 'Yes. Luster3D accepts both SVG vector files and PNG images, converting the silhouette into a beveled 3D app icon in your browser.',
+        q: 'How do I make a 3D app icon online?',
+        a: 'Import an SVG or PNG into Luster3D, set up the app icon tile, choose a material and lighting, then click Export.',
       },
       {
-        q: 'What resolution can I export my 3D app icon at?',
-        a: 'Free exports support 512px and 1024px PNGs with transparent or solid backgrounds and no watermark. Pro mode unlocks 2K (2048px) and 4K (4096px) PNGs.',
+        q: 'Do I need Blender or 3D design skills?',
+        a: 'No. You control the tile, material, lighting and depth with presets and sliders in your browser.',
       },
       {
-        q: 'How do I get rounded macOS-style squircle edges?',
-        a: 'Select the Squircle shape or upload a rounded-square SVG, then increase the Bevel slider in the Geometry panel to soften the front and back edges.',
+        q: 'Can I turn a PNG into a 3D icon?',
+        a: 'Yes. Luster3D accepts PNG and SVG files, and your imported file stays in your browser. A clean silhouette on a transparent background usually gives the best result.',
+      },
+      {
+        q: 'Is SVG or PNG better for a 3D icon?',
+        a: 'SVG is usually better because vector edges stay sharp. Use a large, clean PNG if you do not have a vector file.',
+      },
+      {
+        q: 'What size should an app icon be?',
+        a: 'Prepare a 1024 × 1024 px image for the Apple App Store and a 512 × 512 px image for the Google Play listing.',
+      },
+      {
+        q: 'Should an iOS app icon have rounded corners?',
+        a: 'No. App Store artwork should be a full square with a solid background, because Apple applies the rounded shape. A rounded 3D tile works well for websites and mockups. For the App Store, crop your export so no transparent area or rounded tile edge remains.',
+      },
+      {
+        q: 'Can I make a 3D icon with a transparent background?',
+        a: 'Yes. In the Background panel, choose Transparent before you export. Use it for websites, presentations and mockups, not for your App Store icon.',
+      },
+      {
+        q: 'Can I use a 3D icon as my Android app icon?',
+        a: 'You can use it for the Google Play listing. Android launcher icons also need separate foreground and background layers, which you can set up in Android Studio.',
       },
     ],
   },
