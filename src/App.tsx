@@ -624,6 +624,20 @@ export function App() {
     }
   };
 
+  const handleSidebarIconClick = (item: SampleIcon) => {
+    if (activeNav === 'home2' || activeNav === 'use-case') {
+      setActiveSampleId(item.id);
+      setAppIconNeedsUpload(false);
+      setConfig((c) => ({
+        ...c,
+        sourceType: 'svg',
+        svgContent: item.svg,
+      }));
+      return;
+    }
+    selectIconPage(item);
+  };
+
   const handleFile = (file: File) => {
     const ext = file.name.toLowerCase();
     if (ext.endsWith('.svg') || file.type === 'image/svg+xml') {
@@ -1182,7 +1196,7 @@ export function App() {
                         key={item.id}
                         className={`icon-btn ${isActive ? 'active' : ''}`}
                         title={item.name}
-                        onClick={() => selectIconPage(item)}
+                        onClick={() => handleSidebarIconClick(item)}
                       >
                         <span
                           className="rail-collapsed-svg"
@@ -1199,7 +1213,7 @@ export function App() {
                         <button
                           key={item.id}
                           className={`sample-tile ${isActive ? 'active' : ''}`}
-                          onClick={() => selectIconPage(item)}
+                          onClick={() => handleSidebarIconClick(item)}
                         >
                           <span
                             className="sample-tile-icon"
