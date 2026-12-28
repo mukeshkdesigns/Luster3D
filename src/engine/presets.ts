@@ -115,12 +115,10 @@ export const MATERIAL_PRESETS: PresetDefinition[] = [
   { id: 'azure-fade', label: 'Azure Fade', category: 'Cosmic Gradient', swatch: 'linear-gradient(180deg,#081533,#2563eb,#93c5fd)', env: 'cobalt-studio', color: '#2563eb', gradientTo: '#071330', metalness: 0.92, roughness: 0.12, clearcoat: 0.75, envMapIntensity: 1.65 },
   { id: 'emerald-fade', label: 'Emerald Fade', category: 'Cosmic Gradient', swatch: 'linear-gradient(180deg,#022c22,#10b981,#6ee7b7)', env: 'cobalt-studio', color: '#10b981', gradientTo: '#022c22', metalness: 0.9, roughness: 0.12, clearcoat: 0.75, envMapIntensity: 1.6 },
 
-  // 4. Galactic Patterns (5)
+  // 4. Galactic Patterns (3)
   { id: 'abstract-mono', label: 'Abstract Mono', category: 'Galactic Patterns', swatch: 'linear-gradient(135deg,#fff,#3f3f46,#09090b)', env: 'studio-chrome', color: '#d4d4d8', metalness: 0.94, roughness: 0.18, texture: 'forged-carbon', bumpScale: 0.02, envMapIntensity: 1.55 },
   { id: 'panel-grid', label: 'Panel Grid', category: 'Galactic Patterns', swatch: 'linear-gradient(135deg,#94a3b8,#334155,#0f172a)', env: 'studio-chrome', color: '#94a3b8', metalness: 0.92, roughness: 0.2, texture: 'panel', bumpScale: 0.03, envMapIntensity: 1.5 },
   { id: 'stainless-panel', label: 'Stainless Panel', category: 'Galactic Patterns', swatch: 'linear-gradient(135deg,#f1f5f9,#94a3b8,#475569)', env: 'studio-chrome', color: '#e2e8f0', metalness: 0.96, roughness: 0.15, texture: 'panel', bumpScale: 0.02, envMapIntensity: 1.6 },
-  { id: 'sci-fi-floor', label: 'Sci-Fi Floor', category: 'Galactic Patterns', swatch: 'linear-gradient(135deg,#38bdf8,#1e293b,#020617)', env: 'cobalt-studio', color: '#334155', metalness: 0.9, roughness: 0.24, texture: 'corrugated', bumpScale: 0.032, envMapIntensity: 1.5 },
-  { id: 'cast-metal', label: 'Cast Metal', category: 'Galactic Patterns', swatch: 'linear-gradient(135deg,#71717a,#27272a,#09090b)', env: 'studio-chrome', color: '#52525b', metalness: 0.88, roughness: 0.4, texture: 'concrete', bumpScale: 0.025, envMapIntensity: 1.35 },
 
   // 5. Holo Iridescent (4)
   { id: 'prism-holo', label: 'Prism Holo', category: 'Holo Iridescent', swatch: 'linear-gradient(135deg,#22d3ee,#a855f7,#f43f5e,#facc15)', env: 'holo-prism', color: '#e2e8f0', metalness: 0.96, roughness: 0.08, iridescence: 1.0, iridescenceIOR: 1.85, iridescenceThicknessRange: [120, 680], clearcoat: 1.0, texture: 'holo-prism', envMapIntensity: 1.8 },
@@ -128,10 +126,11 @@ export const MATERIAL_PRESETS: PresetDefinition[] = [
   { id: 'oil-slick', label: 'Oil Slick', category: 'Holo Iridescent', swatch: 'linear-gradient(135deg,#0f172a,#06b6d4,#ec4899,#22c55e)', env: 'neon-dark', color: '#1e1b4b', metalness: 0.95, roughness: 0.07, iridescence: 1.0, iridescenceIOR: 2.0, iridescenceThicknessRange: [200, 750], clearcoat: 1.0, texture: 'oil-slick', envMapIntensity: 1.85 },
   { id: 'pearl-shift', label: 'Pearl Shift', category: 'Holo Iridescent', swatch: 'linear-gradient(135deg,#fff,#fbcfe8,#bae6fd,#ddd6fe)', env: 'soft-daylight', color: '#fdf4ff', metalness: 0.55, roughness: 0.16, iridescence: 0.85, iridescenceIOR: 1.45, iridescenceThicknessRange: [180, 480], clearcoat: 0.85, envMapIntensity: 1.5 },
 
-  // 6. Precious Metals (10)
+  // 6. Precious Metals (11)
   { id: 'sterling-silver', label: 'Sterling Silver', category: 'Precious Metals', swatch: 'linear-gradient(135deg,#fff,#d4d4d8,#52525b)', env: 'studio-chrome', color: '#f4f4f5', metalness: 1.0, roughness: 0.1, clearcoat: 0.3, envMapIntensity: 1.6 },
   { id: 'titanium', label: 'Titanium', category: 'Precious Metals', swatch: 'linear-gradient(135deg,#cbd5e1,#64748b,#334155)', env: 'studio-chrome', color: '#94a3b8', metalness: 0.96, roughness: 0.2, envMapIntensity: 1.5 },
   { id: 'gunmetal', label: 'Gunmetal', category: 'Precious Metals', swatch: 'linear-gradient(135deg,#52525b,#27272a,#09090b)', env: 'studio-chrome', color: '#3f3f46', metalness: 0.94, roughness: 0.18, clearcoat: 0.35, envMapIntensity: 1.55 },
+  { id: 'cast-metal', label: 'Cast Metal', category: 'Precious Metals', swatch: 'linear-gradient(135deg,#71717a,#27272a,#09090b)', env: 'studio-chrome', color: '#52525b', metalness: 0.88, roughness: 0.4, texture: 'concrete', bumpScale: 0.025, envMapIntensity: 1.35 },
   { id: 'rose-gold', label: 'Rose Gold', category: 'Precious Metals', swatch: 'linear-gradient(135deg,#ffe4e6,#fda4af,#9f1239)', env: 'warm-amber', color: '#f4a29e', metalness: 0.98, roughness: 0.09, clearcoat: 0.4, envMapIntensity: 1.6 },
   { id: 'copper', label: 'Copper', category: 'Precious Metals', swatch: 'linear-gradient(135deg,#fed7aa,#ea580c,#7c2d12)', env: 'warm-amber', color: '#d97746', metalness: 0.97, roughness: 0.14, envMapIntensity: 1.55 },
   { id: 'brass', label: 'Brass', category: 'Precious Metals', swatch: 'linear-gradient(135deg,#fef08a,#ca8a04,#422006)', env: 'solar-gold', color: '#d4af37', metalness: 0.96, roughness: 0.18, envMapIntensity: 1.5 },

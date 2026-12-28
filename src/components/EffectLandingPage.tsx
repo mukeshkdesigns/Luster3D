@@ -20,6 +20,9 @@ interface EffectLandingPageProps {
   footer: React.ReactNode;
 }
 
+const PETAL_LOGO_PATH =
+  'M100.17 25.14C104.27 23.12 107.5 17.93 111.38 15.22C122.7 7.32 137.94 5.7 150.73 10.79C155.34 12.62 168.74 19.14 166.03 25.5C164.39 29.37 152.97 39.02 149.41 42.58C140.62 51.36 122.99 71.81 112.94 76.78C106.7 79.87 99.37 80.42 92.61 78.85C80.16 75.95 68.32 60.31 59.42 51.41C52.87 44.85 46.31 38.3 39.76 31.74C37.65 29.63 33.43 26.78 33.42 23.5C33.39 18.88 41.22 14.64 44.71 12.86C57.32 6.42 73.1 5.89 85.52 13.31C88.89 15.32 98.16 24.68 100.17 25.14ZM25.13 99.83C23.13 95.76 17.99 92.4 15.25 88.58C7.18 77.29 5.93 62.1 10.8 49.28C12.32 45.26 19.1 31.99 24.52 33.6C28.42 34.77 38.61 46.61 42.08 50.09C51.02 59.03 71.69 76.85 76.76 87.09C79.78 93.2 80.29 100.44 78.85 107.07C76.07 119.89 59.7 132.28 50.58 141.41C44.24 147.74 37.91 154.07 31.58 160.41C29.47 162.51 26.77 166.5 23.5 166.53C19.28 166.58 15.58 159.88 13.75 156.76C6.25 143.98 5.9 127.69 13.2 114.7C15.28 111 24.6 102.11 25.13 99.83ZM174.85 100.17C176.91 104.26 181.99 107.56 184.72 111.44C192.63 122.69 194 137.65 189.22 150.4C187.48 155.04 180.83 168.69 174.49 166.04C170.58 164.41 160.67 152.69 157.07 149.09C148.36 140.38 128.11 122.93 123.23 112.92C120.24 106.79 119.53 99.32 121.18 92.69C124.36 79.87 139.72 68.27 148.91 59.08C155.35 52.63 161.79 46.18 168.24 39.74C170.35 37.63 173.21 33.4 176.5 33.42C180.76 33.44 184.41 40.08 186.28 43.22C193.78 55.76 194.33 72.84 186.68 85.51C184.66 88.86 175.32 98.15 174.85 100.17ZM100.17 174.86C97.03 175.58 90.57 183.59 86.94 185.78C74.28 193.42 58.08 194.31 44.95 187.21C41.44 185.32 33.44 181.2 33.42 176.5C33.4 173.14 37.75 170.21 39.9 168.06C46.29 161.68 52.68 155.29 59.07 148.9C68.19 139.78 79.92 124.26 92.67 121.17C99.35 119.55 106.75 120.22 112.92 123.23C122.9 128.1 140.55 148.53 149.26 157.24C152.83 160.81 164.42 170.61 166.04 174.49C168.72 180.91 155.06 187.4 150.45 189.26C137.9 194.32 122.47 192.56 111.43 184.74C107.57 182.01 104.26 176.89 100.17 174.86Z';
+
 export const EffectLandingPage: React.FC<EffectLandingPageProps> = ({
   effect,
   baseConfig,
@@ -40,6 +43,7 @@ export const EffectLandingPage: React.FC<EffectLandingPageProps> = ({
     effect.bgColor === '#F4F4F5' ||
     effect.bgColor === '#FAFAFA';
   const showcaseBg = theme === 'dark' && isLightBg ? '#18181B' : effect.bgColor;
+  const preset = getPresetById(effect.presetId);
 
   const previewConfig: StudioConfig = {
     ...baseConfig,
@@ -153,13 +157,48 @@ export const EffectLandingPage: React.FC<EffectLandingPageProps> = ({
                 {effect.bestFor}.
               </p>
             </div>
-            <div className="effect-overview-media">
-              <img
-                src={`${basePath}/featured-before-after.jpg`}
-                alt={`Before and After: Convert 2D SVG & PNG to ${effect.name} Icon`}
-                className="effect-overview-img"
-                loading="lazy"
-              />
+            <div className="effect-featured-compare">
+              <div
+                className="effect-featured-pane"
+                style={{
+                  background: 'var(--surface-subtle)',
+                  border: '1px solid var(--border)',
+                  display: 'grid',
+                  placeItems: 'center',
+                }}
+              >
+                <span className="effect-card-tag">Before · Flat 2D SVG / PNG</span>
+                <svg viewBox="0 0 200 200" width="110" height="110" aria-label="Flat 2D SVG icon">
+                  <path d={PETAL_LOGO_PATH} fill="var(--text)" fillRule="evenodd" />
+                </svg>
+              </div>
+              <div
+                className="effect-featured-pane"
+                style={{
+                  background: showcaseBg,
+                  border: '1px solid var(--border)',
+                  display: 'grid',
+                  placeItems: 'center',
+                }}
+              >
+                <span className="effect-card-tag effect-card-tag-dark">
+                  After · {effect.name}
+                </span>
+                <svg viewBox="0 0 220 200" width="132" height="120" aria-label={`${effect.name} 3D icon`}>
+                  <g transform="translate(115 104) skewY(-8) scale(0.62 0.68) translate(-100 -100)">
+                    <path d={PETAL_LOGO_PATH} fill={preset.color} fillOpacity="0.35" fillRule="evenodd" />
+                  </g>
+                  <g transform="translate(108 97) skewY(-8) scale(0.62 0.68) translate(-100 -100)">
+                    <path
+                      d={PETAL_LOGO_PATH}
+                      fill={preset.color}
+                      stroke="rgba(255,255,255,0.45)"
+                      strokeWidth="2.2"
+                      fillRule="evenodd"
+                    />
+                  </g>
+                </svg>
+              </div>
             </div>
           </div>
         </section>
@@ -179,8 +218,8 @@ export const EffectLandingPage: React.FC<EffectLandingPageProps> = ({
               <span className="effect-step-num">02</span>
               <h3>Customize Depth &amp; {effect.name} Finish</h3>
               <p>
-                {effect.materialNote} Fine-tune 3D thickness, edge roundness, reflection angle,
-                and tint color for {effect.semanticKeywords[3] ?? effect.bestFor}.
+                {effect.materialNote} Fine-tune 3D thickness, edge roundness, inflate puffiness,
+                reflection angle, and tint color for {effect.semanticKeywords[3] ?? effect.bestFor}.
               </p>
             </div>
             <div className="effect-info-card">

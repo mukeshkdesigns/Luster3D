@@ -25,7 +25,7 @@ const iconsSource = fs.readFileSync(
 // Extract effect entries via regex from effectsSeo.ts
 const effectBlocks = [
   ...effectsSource.matchAll(
-    /\{\s*slug:\s*'([^']+)',\s*name:\s*'([^']+)',[\s\S]*?title:\s*'([^']+)',\s*description:\s*\n?\s*'([^']+)'/g
+    /\{\s*slug:\s*'([^']+)',\s*name:\s*'([^']+)',\s*seedKeyword:\s*'([^']+)',[\s\S]*?title:\s*'([^']+)',\s*description:\s*\n?\s*'([^']+)',\s*overview:\s*\n?\s*'([^']+)',[\s\S]*?bestFor:\s*'([^']+)',\s*materialNote:\s*\n?\s*'([^']+)'/g
   ),
 ];
 
@@ -151,23 +151,84 @@ writeSeoPage('', {
 
 let count = 0;
 for (const m of effectBlocks) {
-  const [, slug, name, title, description] = m;
-  const canonical = `${SITE_ORIGIN}/effect/${slug}`;
+  const [, slug, name, seedKeyword, title, description, overview, bestFor, materialNote] = m;
+  const canonical = `${SITE_ORIGIN}/effect/${slug}/`;
+  const siblingLinks = effectBlocks
+    .filter((b) => b[1] !== slug)
+    .slice(0, 6)
+    .map((b) => `<a href="${SITE_ORIGIN}/effect/${b[1]}/">${esc(b[2])}</a>`)
+    .join(' · ');
+  const faqs = [
+    {
+      q: `How do I convert an SVG or PNG into ${name} online?`,
+      a: `Open the Luster3D Studio with ${name} selected, drop your flat SVG or PNG file, adjust 3D thickness, edge roundness, and inflate puffiness, then export PNG, WebM video, or GLB.`,
+    },
+    {
+      q: `Is the ${name} 3D converter free to use?`,
+      a: `Yes. Free exports include 512px and 1024px transparent PNGs, .glb 3D models, and 720p 30fps WebM videos (with a small corner watermark on non-brand icons). Pro unlocks 2K/4K PNGs, watermark-free 1080p 60fps WebM, and OBJ/STL meshes.`,
+    },
+    {
+      q: `What makes ${name} ideal for ${bestFor}?`,
+      a: `${materialNote} You can also rotate studio reflections, toggle 80+ motion presets, and switch between solid and transparent backgrounds.`,
+    },
+  ];
+  const rootHtml = `<main>
+  <section>
+    <h1>${esc(title)}</h1>
+    <p>${esc(description)}</p>
+    <p><a href="${SITE_ORIGIN}/studio/">Convert Now in 3D Studio</a> · <a href="${SITE_ORIGIN}/">Luster3D Home</a></p>
+  </section>
+  <section>
+    <h2>What Is ${esc(name)} &amp; Why Designers Use It</h2>
+    <h3>${esc(name)} for Icons, Brand Logos &amp; UI Assets</h3>
+    <p>${esc(overview)}</p>
+    <p>Whether you want to ${esc(seedKeyword)} icon or create a custom ${esc(seedKeyword)} logo, Luster3D delivers real-time WebGL extrusion, calibrated studio lighting, and smooth bevels or inflate puffiness directly in your browser for ${esc(bestFor)}.</p>
+  </section>
+  <section>
+    <h2>How to Convert PNG &amp; SVG to ${esc(name)} Icon or Logo in 3 Steps</h2>
+    <ol>
+      <li><strong>Upload Any SVG Logo or PNG Icon:</strong> Drop a flat vector SVG logo, brand mark, or transparent PNG icon into the browser studio.</li>
+      <li><strong>Customize Depth &amp; ${esc(name)} Finish:</strong> ${esc(materialNote)} Fine-tune 3D thickness, edge roundness, inflate puffiness, reflection angle, and motion.</li>
+      <li><strong>Export PNG, WebM Video, or GLB:</strong> Download transparent PNGs (up to 1024px free, 2K/4K Pro), looping WebM animations, or GLB/OBJ/STL 3D models.</li>
+    </ol>
+  </section>
+  <section>
+    <h2>Frequently Asked Questions</h2>
+    ${faqs.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('\n    ')}
+  </section>
+  <section>
+    <h2>Explore More 3D Effect Converters</h2>
+    <p>${siblingLinks}</p>
+  </section>
+</main>`;
+
   writeSeoPage(path.join('effect', slug), {
     title: `${title} | Luster3D`,
     description,
-    canonical: `${canonical}/`,
+    canonical,
     jsonLd: {
       '@context': 'https://schema.org',
-      '@type': 'SoftwareApplication',
-      name: `${name} Converter — Luster3D`,
-      applicationCategory: 'DesignApplication',
-      operatingSystem: 'Web',
-      description,
-      url: `${canonical}/`,
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      '@graph': [
+        {
+          '@type': 'SoftwareApplication',
+          name: `${name} Converter — Luster3D`,
+          applicationCategory: 'DesignApplication',
+          operatingSystem: 'Web',
+          description,
+          url: canonical,
+          offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+        },
+        {
+          '@type': 'FAQPage',
+          mainEntity: faqs.map((f) => ({
+            '@type': 'Question',
+            name: f.q,
+            acceptedAnswer: { '@type': 'Answer', text: f.a },
+          })),
+        },
+      ],
     },
-    noscriptHtml: `<main><h1>${esc(title)}</h1><p>${esc(description)}</p></main>`,
+    rootHtml,
   });
   count += 1;
 }
@@ -249,29 +310,41 @@ const USE_CASE_PAGES = [
     slug: 'spinning-logo',
     navLabel: '3D Spinning Logo',
     keyword: '3d spinning logo',
-    title: '3D Spinning Logo Maker — Animate & Export WebM Loops | Luster3D',
+    title: '3D Spinning Logo Maker Online (SVG & PNG) | Luster3D',
     description:
-      'Turn any flat logo into a 3D spinning logo online. Adjust rotation speed, metallic or glass shaders, and export looping WebM videos in your browser.',
-    h1: 'Make a 3D Spinning Logo in Seconds',
+      'Turn your SVG or PNG into a 3D spinning logo in your browser. Choose materials and lighting, turn on motion and preview it live.',
+    h1: '3D Spinning Logo Maker',
     intro:
-      'Convert your SVG or PNG brand mark into a smooth 3D spinning logo with Orbit, Spin, Tumble, Reveal, or Pulse animation and export as a WebM video loop.',
+      'Turn a flat logo into a 3D spinning logo in your browser. Import an SVG or PNG, pick a material and lighting, then watch it rotate in a live preview. No 3D modeling software needed.',
     steps: [
-      'Import Your Brand Mark: Upload your company SVG or PNG logo, or paste raw SVG code straight from Figma or Illustrator.',
-      'Enable Spin & Tune Speed: Select the Spin motion preset, adjust playback speed, and pick a reflective metal or glossy finish.',
-      'Record WebM Video Loop: Open Export > Video to render a 720p 30fps WebM loop for free (or 1080p 60fps watermark-free in Pro).',
+      'Add your logo: Import an SVG or PNG, or type your brand name in the Text tab.',
+      'Style it in 3D: Choose a material, lighting and depth.',
+      'Set it spinning: Turn Motion on and check the preview.',
     ],
     faqs: [
       {
-        q: 'What video format does the 3D spinning logo export?',
-        a: 'Luster3D records live WebGL frames into WebM (VP9) video in 3s, 4s, 6s, or 8s durations.',
+        q: 'How do I make my logo spin in 3D?',
+        a: 'Import your SVG or PNG, style it, then turn Motion on.',
       },
       {
-        q: 'Is there a watermark on spinning logo videos?',
-        a: 'Free mode adds a small watermark to 720p 30fps WebM exports on non-brand icons. Pro mode unlocks watermark-free 1080p 60fps WebM exports.',
+        q: 'Can I turn a PNG logo into a spinning logo?',
+        a: 'Yes. A clean PNG with a transparent background works best. SVG gives sharper edges.',
       },
       {
-        q: 'Can I control how fast the logo spins?',
-        a: 'Yes. Use the Motion Speed slider in the Studio right inspector to slow down or speed up the Spin, Orbit, Tumble, Reveal, or Pulse animation.',
+        q: 'Do I need Blender or After Effects?',
+        a: 'No. Materials, lighting and motion are controlled in your browser.',
+      },
+      {
+        q: 'Can I download the animation?',
+        a: 'Yes. Export it as a looping WebM video (720p 30fps free, or 1080p 60fps in Pro) for 3s to 8s durations. You can also export still PNG images or .glb 3D models.',
+      },
+      {
+        q: 'Can the background be transparent?',
+        a: 'Yes, choose Transparent in the Background panel. Only still PNG exports keep transparency; WebM video exports use a solid background.',
+      },
+      {
+        q: 'Is the 3D spinning logo maker free?',
+        a: 'Yes. Free exports include 512px and 1024px transparent PNGs, .glb 3D models, and 720p 30fps WebM videos (with a small corner watermark on non-brand icons). Pro unlocks 2K/4K PNGs, watermark-free 1080p 60fps WebM, OBJ/STL meshes, and Holographic, Glass, and Neon material categories.',
       },
     ],
   },
@@ -310,23 +383,59 @@ const USE_CASE_PAGES = [
 for (const uc of USE_CASE_PAGES) {
   const canonical = `${SITE_ORIGIN}/${uc.slug}/`;
   const siblings = USE_CASE_PAGES.filter((p) => p.slug !== uc.slug);
+  const extraSpinningHtml =
+    uc.slug === 'spinning-logo'
+      ? `
+  <section>
+    <h2>Spinning logo styles</h2>
+    <ul>
+      <li><strong>Liquid Glass:</strong> Light and modern, for software brands.</li>
+      <li><strong>Chrome Liquid:</strong> Sharp and solid, for tech and hardware.</li>
+      <li><strong>Glossy Jelly:</strong> Bright and playful, for creators and games.</li>
+      <li><strong>Soft Clay:</strong> Calm and clean, for studios and wellness brands.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Customize your logo spinner</h2>
+    <ul>
+      <li><strong>Material:</strong> Change color, roughness and metalness.</li>
+      <li><strong>Lighting:</strong> Pick a studio preset and set the reflection angle.</li>
+      <li><strong>Depth:</strong> Adjust 3D Thickness and Edge Roundness.</li>
+      <li><strong>Background:</strong> Use a solid color or Transparent.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Where to use a spinning logo</h2>
+    <ul>
+      <li><strong>Video intros:</strong> Open a clip with your mark.</li>
+      <li><strong>Websites:</strong> Add movement to a hero section.</li>
+      <li><strong>Social media:</strong> Make a short brand post.</li>
+      <li><strong>Presentations:</strong> Give the title slide some depth.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Tips for a clean spin</h2>
+    <p>Use a simple logo with a clear silhouette. Thin lines and small text become hard to read when the logo turns, so use the symbol alone if your full logo is wide or detailed.</p>
+    <p>Give the logo enough thickness to look solid from the side, and keep lighting and glow moderate. Check the preview through a full turn on both light and dark backgrounds.</p>
+  </section>`
+      : '';
   const rootHtml = `<main>
   <section>
     <h1>${esc(uc.h1)}</h1>
     <p>${esc(uc.intro)}</p>
   </section>
   <section>
-    <h2>How It Works in 3 Steps</h2>
+    <h2>${uc.slug === 'spinning-logo' ? 'How to make a 3D spinning logo' : 'How It Works in 3 Steps'}</h2>
     <ol>
       ${uc.steps.map((s) => `<li>${esc(s)}</li>`).join('\n      ')}
     </ol>
-  </section>
+  </section>${extraSpinningHtml}
   <section>
-    <h2>Frequently Asked Questions</h2>
+    <h2>Frequently asked questions</h2>
     ${uc.faqs.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('\n    ')}
   </section>
   <section>
-    <h2>Related 3D Tools</h2>
+    <h2>Related 3D tools</h2>
     <p><a href="${SITE_ORIGIN}/">Luster3D Home</a> · ${siblings.map((s) => `<a href="${SITE_ORIGIN}/${s.slug}/">${esc(s.navLabel)}</a>`).join(' · ')}</p>
   </section>
 </main>`;

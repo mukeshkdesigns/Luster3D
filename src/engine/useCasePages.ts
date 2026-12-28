@@ -117,12 +117,12 @@ export const USE_CASE_PAGES: UseCasePageData[] = [
     slug: 'spinning-logo',
     keyword: '3d spinning logo',
     navLabel: '3D Spinning Logo',
-    title: '3D Spinning Logo Maker — Animate & Export WebM Loops | Luster3D',
+    title: '3D Spinning Logo Maker Online (SVG & PNG) | Luster3D',
     description:
-      'Turn any flat logo into a 3D spinning logo online. Adjust rotation speed, metallic or glass shaders, and export looping WebM videos in your browser.',
-    h1: 'Make a 3D Spinning Logo in Seconds',
+      'Turn your SVG or PNG into a 3D spinning logo in your browser. Choose materials and lighting, turn on motion and preview it live.',
+    h1: '3D Spinning Logo Maker',
     heroSubtitle:
-      'Convert your SVG or PNG brand mark into a smooth 3D spinning logo with Orbit, Spin, Tumble, Reveal, or Pulse animation and export as a WebM video loop.',
+      'Turn a flat logo into a 3D spinning logo in your browser. Import an SVG or PNG, pick a material and lighting, then watch it rotate in a live preview. No 3D modeling software needed.',
     preset: {
       svgContent: SPINNING_MARK_SVG,
       colorPreset: 'chrome-liquid',
@@ -133,40 +133,52 @@ export const USE_CASE_PAGES: UseCasePageData[] = [
       bevel: 0.1,
       shine: 0.5,
       motionMode: 'spin',
-      motionPlaying: false,
-      ctaLabel: 'Open Spinning Logo in Studio',
+      motionPlaying: true,
+      ctaLabel: 'Open the Spinning Logo Studio',
     },
-    overviewHeading: 'Animate Your Logo Without Keyframes',
+    overviewHeading: 'Tips for a clean spin',
     overviewParagraphs: [
-      'A 3D spinning logo brings motion to hero headers, loading states, pitch decks, and social media reels. Luster3D includes five built-in animation modes—Spin, Orbit, Tumble, Reveal, and Pulse—so you can preview smooth 360-degree rotation without timeline keyframing.',
-      'Pair the Spin preset with Liquid Chrome, Solar Gold, or Copper studio lighting to catch realistic reflections as your mark rotates. When you are ready, record a 3s, 4s, 6s, or 8s WebM (VP9) loop directly in the browser.',
+      'Use a simple logo with a clear silhouette. Thin lines and small text become hard to read when the logo turns, so use the symbol alone if your full logo is wide or detailed.',
+      'Give the logo enough thickness to look solid from the side, and keep lighting and glow moderate. Check the preview through a full turn on both light and dark backgrounds.',
     ],
     steps: [
       {
-        title: 'Import Your Brand Mark',
-        body: 'Upload your company SVG or PNG logo, or paste raw SVG code straight from Figma or Illustrator.',
+        title: 'Add your logo',
+        body: 'Import an SVG or PNG, or type your brand name in the Text tab.',
       },
       {
-        title: 'Enable Spin & Tune Speed',
-        body: 'Select the Spin motion preset, adjust playback speed, and pick a reflective metal or glossy finish.',
+        title: 'Style it in 3D',
+        body: 'Choose a material, lighting and depth.',
       },
       {
-        title: 'Record WebM Video Loop',
-        body: 'Open Export > Video to render a 720p 30fps WebM loop for free (or 1080p 60fps watermark-free in Pro).',
+        title: 'Set it spinning',
+        body: 'Turn Motion on and check the preview.',
       },
     ],
     faqs: [
       {
-        q: 'What video format does the 3D spinning logo export?',
-        a: 'Luster3D records live WebGL frames into WebM (VP9) video in 3s, 4s, 6s, or 8s durations.',
+        q: 'How do I make my logo spin in 3D?',
+        a: 'Import your SVG or PNG, style it, then turn Motion on.',
       },
       {
-        q: 'Is there a watermark on spinning logo videos?',
-        a: 'Free mode adds a small watermark to 720p 30fps WebM exports on non-brand icons. Pro mode unlocks watermark-free 1080p 60fps WebM exports.',
+        q: 'Can I turn a PNG logo into a spinning logo?',
+        a: 'Yes. A clean PNG with a transparent background works best. SVG gives sharper edges.',
       },
       {
-        q: 'Can I control how fast the logo spins?',
-        a: 'Yes. Use the Motion Speed slider in the Studio right inspector to slow down or speed up the Spin, Orbit, Tumble, Reveal, or Pulse animation.',
+        q: 'Do I need Blender or After Effects?',
+        a: 'No. Materials, lighting and motion are controlled in your browser.',
+      },
+      {
+        q: 'Can I download the animation?',
+        a: 'Yes. Export it as a looping WebM video (720p 30fps free, or 1080p 60fps in Pro) for 3s to 8s durations. You can also export still PNG images or .glb 3D models.',
+      },
+      {
+        q: 'Can the background be transparent?',
+        a: 'Yes, choose Transparent in the Background panel. Only still PNG exports keep transparency; WebM video exports use a solid background.',
+      },
+      {
+        q: 'Is the 3D spinning logo maker free?',
+        a: 'Yes. Free exports include 512px and 1024px transparent PNGs, .glb 3D models, and 720p 30fps WebM videos (with a small corner watermark on non-brand icons). Pro unlocks 2K/4K PNGs, watermark-free 1080p 60fps WebM, OBJ/STL meshes, and Holographic, Glass, and Neon material categories.',
       },
     ],
   },

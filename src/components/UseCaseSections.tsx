@@ -8,6 +8,13 @@ import {
   Globe,
   CheckCircle2,
   ArrowUp,
+  Upload,
+  Palette,
+  RotateCw,
+  Sun,
+  Square,
+  Share2,
+  Presentation,
   LucideIcon,
 } from 'lucide-react';
 import { USE_CASE_PAGES, UseCasePageData } from '../engine/useCasePages';
@@ -171,18 +178,23 @@ const USE_CASES_BY_SLUG: Record<
   'spinning-logo': [
     {
       Icon: Film,
-      title: 'Social Reels & Launch Teasers',
-      body: 'Render smooth 3s to 8s WebM loops in 720p 30fps (or 1080p 60fps in Pro) without opening timeline editors.',
+      title: 'Video intros',
+      body: 'Open a clip with your mark.',
     },
     {
       Icon: Globe,
-      title: 'Website Loaders & Hero Marks',
-      body: 'Pair Spin or Orbit motion with Liquid Chrome, Gold, or Glass materials to add subtle 3D movement to your header.',
+      title: 'Websites',
+      body: 'Add movement to a hero section.',
     },
     {
-      Icon: Layers,
-      title: 'Pitch Decks & Product Demos',
-      body: 'Switch between transparent PNG stills and animated WebM loops from the same studio scene in seconds.',
+      Icon: Share2,
+      title: 'Social media',
+      body: 'Make a short brand post.',
+    },
+    {
+      Icon: Presentation,
+      title: 'Presentations',
+      body: 'Give the title slide some depth.',
     },
   ],
   'svg-to-3d': [
@@ -220,6 +232,7 @@ export const UseCaseSections: React.FC<UseCaseSectionsProps> = ({
   const siblingPages = USE_CASE_PAGES.filter((p) => p.slug !== page.slug);
   const useCases = USE_CASES_BY_SLUG[page.slug];
   const isAppIcon = page.slug === '3d-app-icon-maker';
+  const isSpinningLogo = page.slug === 'spinning-logo';
 
   const scrollToStudio = () => {
     document.querySelector('.home2-scroll')?.scrollTo({ top: 0, behavior: 'smooth' });
@@ -263,10 +276,135 @@ export const UseCaseSections: React.FC<UseCaseSectionsProps> = ({
         </div>
       </section>
 
-      {/* Steps Showcase Section (2-Column Visual Stage + Numbered Steps) */}
-      <section className="effect-section">
-        <h2>{isAppIcon ? 'How to make a 3D app icon in Luster3D' : 'How It Works in 3 Steps'}</h2>
-        <div className="uc-howto-showcase">
+      {/* Steps Showcase Section */}
+      {isSpinningLogo ? (
+        <>
+          <section className="effect-section">
+            <h2>How to make a 3D spinning logo</h2>
+            <div className="effect-steps-grid">
+              {[Upload, Palette, RotateCw].map((StepIcon, idx) => {
+                const step = page.steps[idx];
+                if (!step) return null;
+                return (
+                  <div key={step.title} className="effect-info-card">
+                    <span className="uc-card-icon">
+                      <StepIcon size={16} />
+                    </span>
+                    <h3>
+                      {idx + 1}. {step.title}
+                    </h3>
+                    <p>{step.body}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="effect-section">
+            <h2>Spinning logo styles</h2>
+            <div className="uc-spin-styles-grid">
+              {[
+                {
+                  name: 'Liquid Glass',
+                  desc: 'Light and modern, for software brands.',
+                  grad: 'linear-gradient(135deg, #ffffff 0%, #e0f2fe 48%, #93c5fd 100%)',
+                },
+                {
+                  name: 'Chrome Liquid',
+                  desc: 'Sharp and solid, for tech and hardware.',
+                  grad: 'linear-gradient(135deg, #ffffff 0%, #cbd5e1 45%, #334155 100%)',
+                },
+                {
+                  name: 'Glossy Jelly',
+                  desc: 'Bright and playful, for creators and games.',
+                  grad: 'linear-gradient(135deg, #38bdf8 0%, #2563eb 55%, #1d4ed8 100%)',
+                },
+                {
+                  name: 'Soft Clay',
+                  desc: 'Calm and clean, for studios and wellness brands.',
+                  grad: 'linear-gradient(135deg, #93c5fd 0%, #60a5fa 55%, #3b82f6 100%)',
+                },
+              ].map((style, idx) => (
+                <div key={style.name} className="uc-spin-style-card">
+                  <div className="uc-spin-loop-stage" aria-hidden="true">
+                    <div
+                      className="uc-spin-loop-mark"
+                      style={{
+                        animationDelay: `${idx * -0.9}s`,
+                      }}
+                    >
+                      <svg viewBox="0 0 200 200" width="64" height="64">
+                        <defs>
+                          <linearGradient id={`spinStyleGrad-${idx}`} x1="0" y1="0" x2="1" y2="1">
+                            <stop
+                              offset="0%"
+                              stopColor={
+                                idx === 0 ? '#f8fafc' : idx === 1 ? '#ffffff' : idx === 2 ? '#38bdf8' : '#93c5fd'
+                              }
+                            />
+                            <stop
+                              offset="100%"
+                              stopColor={
+                                idx === 0 ? '#93c5fd' : idx === 1 ? '#475569' : idx === 2 ? '#1d4ed8' : '#3b82f6'
+                              }
+                            />
+                          </linearGradient>
+                        </defs>
+                        <path
+                          d={PETAL_LOGO_PATH}
+                          fill={`url(#spinStyleGrad-${idx})`}
+                          fillRule="evenodd"
+                        />
+                      </svg>
+                    </div>
+                  </div>
+                  <h3>{style.name}</h3>
+                  <p>{style.desc}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="effect-section">
+            <h2>Customize your logo spinner</h2>
+            <div className="uc-4col-grid">
+              {[
+                {
+                  Icon: Palette,
+                  title: 'Material',
+                  body: 'Change color, roughness and metalness.',
+                },
+                {
+                  Icon: Sun,
+                  title: 'Lighting',
+                  body: 'Pick a studio preset and set the reflection angle.',
+                },
+                {
+                  Icon: Layers,
+                  title: 'Depth',
+                  body: 'Adjust 3D Thickness and Edge Roundness.',
+                },
+                {
+                  Icon: Square,
+                  title: 'Background',
+                  body: 'Use a solid color or Transparent.',
+                },
+              ].map(({ Icon, title, body }) => (
+                <div key={title} className="effect-info-card">
+                  <span className="uc-card-icon">
+                    <Icon size={16} />
+                  </span>
+                  <h3>{title}</h3>
+                  <p>{body}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        </>
+      ) : (
+        <section className="effect-section">
+          <h2>{isAppIcon ? 'How to make a 3D app icon in Luster3D' : 'How It Works in 3 Steps'}</h2>
+          <div className="uc-howto-showcase">
           <div className="uc-howto-stage">
             <div className="uc-howto-diagram">
               {activeStep === 0 && (
@@ -411,6 +549,7 @@ export const UseCaseSections: React.FC<UseCaseSectionsProps> = ({
           </div>
         </div>
       </section>
+      )}
 
       {/* App Icon Specific: 3D Icon Styles Table */}
       {isAppIcon && (
@@ -825,8 +964,8 @@ export const UseCaseSections: React.FC<UseCaseSectionsProps> = ({
 
       {/* Use Cases */}
       <section className="effect-section">
-        <h2>Where Creators Use It</h2>
-        <div className="effect-specs-grid">
+        <h2>{isSpinningLogo ? 'Where to use a spinning logo' : 'Where Creators Use It'}</h2>
+        <div className={isSpinningLogo ? 'uc-4col-grid' : 'effect-specs-grid'}>
           {useCases.map(({ Icon, title, body }) => (
             <div key={title} className="effect-info-card">
               <span className="uc-card-icon">
@@ -867,7 +1006,7 @@ export const UseCaseSections: React.FC<UseCaseSectionsProps> = ({
 
       {/* Related tools */}
       <section className="effect-section">
-        <h2>Related tools</h2>
+        <h2>{isSpinningLogo ? 'Related 3D tools' : 'Related tools'}</h2>
         <div className="effect-links-grid">
           <a
             href={`${basePath}/`}

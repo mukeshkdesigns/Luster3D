@@ -15,7 +15,9 @@ import { buildChrome3DIcon } from '../engine/iconTo3D';
 
 export type CameraPreset = 'hero' | 'heroLeft' | 'tilt' | 'iso' | 'front';
 export type BgMode = 'white' | 'dark' | 'transparent';
-export type MotionMode = 'orbit' | 'spin' | 'tumble' | 'reveal' | 'pulse';
+import { computeMotionTransform, MotionMode } from '../engine/motionPresets';
+
+export type { MotionMode };
 export type TransformMode = 'move' | 'rotate' | 'scale';
 
 export interface StudioConfig {
@@ -26,6 +28,7 @@ export interface StudioConfig {
   envMode: SceneEnvironment;
   depth: number;
   bevel: number;
+  inflate?: number;
   envRotation: number;
   shine: number;
   invertMask: boolean;
@@ -326,31 +329,23 @@ export const ChromeViewport = forwardRef<ChromeViewportHandle, Props>(({ config 
         let baseRotY = 0;
         let baseRotZ = 0;
         let baseScale = 1;
+        let scaleX = 1;
+        let scaleY = 1;
+        let scaleZ = 1;
+        let motionOpacity = 1;
 
         if (cfg.motionPlaying || recordingRef.current) {
           motionTime += dt * cfg.motionSpeed;
-          const t = motionTime;
-          if (cfg.motionMode === 'orbit') {
-            baseY = Math.sin(t * 1.4) * 0.14;
-            baseRotX = Math.cos(t * 0.7) * 0.14;
-            baseRotY = Math.sin(t * 0.85) * 0.45;
-          } else if (cfg.motionMode === 'spin') {
-            baseRotY = t * 1.15;
-          } else if (cfg.motionMode === 'tumble') {
-            baseRotX = Math.sin(t * 0.9) * 0.6;
-            baseRotY = t * 1.05;
-            baseRotZ = Math.cos(t * 0.7) * 0.3;
-          } else if (cfg.motionMode === 'reveal') {
-            const cycle = (t * 0.42) % 1;
-            const ease = 1 - Math.pow(1 - Math.min(1, cycle * 1.5), 3);
-            baseY = (1 - ease) * -0.25;
-            baseRotY = (1 - ease) * -Math.PI * 0.9 + Math.sin(t * 1.1) * 0.12;
-            baseScale = 0.72 + ease * 0.28;
-          } else if (cfg.motionMode === 'pulse') {
-            baseScale = 1 + Math.sin(t * 2.4) * 0.06;
-            baseY = Math.sin(t * 2.4) * 0.05;
-            baseRotY = Math.sin(t * 1.2) * 0.18;
-          }
+          const tr = computeMotionTransform(cfg.motionMode, motionTime);
+          baseX = tr.x;
+          baseY = tr.y;
+          baseRotX = tr.rotX;
+          baseRotY = tr.rotY;
+          baseRotZ = tr.rotZ;
+          scaleX = tr.scaleX;
+          scaleY = tr.scaleY;
+          scaleZ = tr.scaleZ;
+          motionOpacity = tr.opacity;
         }
 
         // Welcome / Apply entrance animation
@@ -372,7 +367,25 @@ export const ChromeViewport = forwardRef<ChromeViewportHandle, Props>(({ config 
 
         group.position.set(baseX, baseY, 0);
         group.rotation.set(baseRotX, baseRotY, baseRotZ);
-        group.scale.setScalar(baseScale);
+        group.scale.set(baseScale * scaleX, baseScale * scaleY, baseScale * scaleZ);
+        group.traverse((child) => {
+          if (child instanceof THREE.Mesh && child.material) {
+            const mats = Array.isArray(child.material) ? child.material : [child.material];
+            for (const m of mats) {
+              if (m.userData.__baseTransparent === undefined) {
+                m.userData.__baseTransparent = m.transparent;
+                m.userData.__baseOpacity = m.opacity;
+              }
+              if (motionOpacity < 0.999) {
+                m.transparent = true;
+                m.opacity = m.userData.__baseOpacity * motionOpacity;
+              } else {
+                m.transparent = m.userData.__baseTransparent;
+                m.opacity = m.userData.__baseOpacity;
+              }
+            }
+          }
+        });
       }
 
       if (cfg.bgMode === 'transparent') {
@@ -497,6 +510,7 @@ export const ChromeViewport = forwardRef<ChromeViewportHandle, Props>(({ config 
         const logoGroup = await buildChrome3DIcon(source, {
           depth: Math.max(0.08, config.depth * 0.55),
           bevel: Math.min(0.05, config.bevel * 0.6),
+          inflate: (config.inflate ?? 0) * 0.65,
           invertMask: config.invertMask,
           material,
         });
@@ -532,6 +546,7 @@ export const ChromeViewport = forwardRef<ChromeViewportHandle, Props>(({ config 
         group = await buildChrome3DIcon(source, {
           depth: config.depth,
           bevel: config.bevel,
+          inflate: config.inflate ?? 0,
           invertMask: config.invertMask,
           material,
         });
@@ -570,6 +585,7 @@ export const ChromeViewport = forwardRef<ChromeViewportHandle, Props>(({ config 
     config.imageUrl,
     config.depth,
     config.bevel,
+    config.inflate,
     config.appIconBadge,
     config.appIconTileRadius,
     config.appIconTileDepth,
@@ -735,7 +751,7 @@ export const ChromeViewport = forwardRef<ChromeViewportHandle, Props>(({ config 
           recCtx.drawImage(wmLogo, x, y, logoW, logoH);
         } else {
           const fontSize = Math.max(13, logoH);
-          recCtx.font = `600 ${fontSize}px Inter, sans-serif`;
+          recCtx.font = `600 ${fontSize}px Geist, sans-serif`;
           recCtx.fillStyle = 'rgba(255, 255, 255, 0.9)';
           recCtx.textAlign = 'right';
           recCtx.textBaseline = 'bottom';

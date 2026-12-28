@@ -32,10 +32,15 @@ import type {
   ChromeViewportHandle,
   CameraPreset,
   StudioConfig,
-  MotionMode,
   TransformMode,
   Export3DFormat,
 } from './components/ChromeViewport';
+import {
+  MOTION_CATEGORIES,
+  MOTION_PRESETS,
+  MotionCategory,
+} from './engine/motionPresets';
+import { CustomSelect } from './components/CustomSelect';
 
 const LazyChromeViewport = lazy(() =>
   import('./components/ChromeViewport').then((m) => ({ default: m.ChromeViewport }))
@@ -212,13 +217,14 @@ const DEFAULT_CONFIG: StudioConfig = {
   envMode: 'auto',
   depth: 0.16,
   bevel: 0.1,
+  inflate: 0,
   envRotation: (45 * Math.PI) / 180,
   shine: 0.34,
   invertMask: false,
   bgMode: 'dark',
   bgColor: '#212121',
   autoRotate: false,
-  motionMode: 'orbit',
+  motionMode: 'spin',
   motionSpeed: 1.0,
   motionPlaying: false,
   materialColor: null,
@@ -238,14 +244,6 @@ const DEFAULT_CONFIG: StudioConfig = {
   appIconTileBevel: 0.14,
   appIconLogoGap: 0,
 };
-
-const MOTION_PRESETS: { id: MotionMode; label: string }[] = [
-  { id: 'orbit', label: 'Orbit' },
-  { id: 'spin', label: 'Spin' },
-  { id: 'tumble', label: 'Tumble' },
-  { id: 'reveal', label: 'Reveal' },
-  { id: 'pulse', label: 'Pulse' },
-];
 
 const PRO_CATEGORIES = new Set<PresetCategory>([
   'Holo Iridescent',
@@ -310,15 +308,21 @@ export function App() {
         ? getPresetById(initialRoute.effect.presetId).category
         : 'Trending Effects'
   );
+  const [motionCategory, setMotionCategory] = useState<MotionCategory>('Classic 3D');
   const [activeEffect, setActiveEffect] = useState<EffectSeoPage | null>(
     initialRoute.effect
   );
   const [catMenuOpen, setCatMenuOpen] = useState(false);
   const catMenuRef = useRef<HTMLDivElement>(null);
-  const [canvasAspect, setCanvasAspect] = useState<'16:9' | '4:3' | '1:1' | '9:16'>('4:3');
+  const [canvasAspect, setCanvasAspect] = useState<'16:9' | '4:3' | '1:1' | '9:16'>(() =>
+    initialRoute.useCase?.slug === 'spinning-logo' ? '1:1' : '4:3'
+  );
   const [transformMode, setTransformMode] = useState<TransformMode>('rotate');
-  const [leftTab, setLeftTab] = useState<'icons' | 'shapes' | 'text' | 'import'>(
-    () => (initialRoute.useCase?.slug === '3d-app-icon-maker' ? 'import' : 'icons')
+  const [leftTab, setLeftTab] = useState<'icons' | 'shapes' | 'text' | 'import'>(() =>
+    initialRoute.useCase?.slug === '3d-app-icon-maker' ||
+    initialRoute.useCase?.slug === 'spinning-logo'
+      ? 'import'
+      : 'icons'
   );
   const [appIconNeedsUpload, setAppIconNeedsUpload] = useState<boolean>(
     () => initialRoute.useCase?.slug === '3d-app-icon-maker'
@@ -600,8 +604,15 @@ export function App() {
       const r = getInitialRoute();
       setActiveNav(r.nav);
       setActiveUseCase(r.useCase);
-      setLeftTab(r.useCase?.slug === '3d-app-icon-maker' ? 'import' : 'icons');
+      setLeftTab(
+        r.useCase?.slug === '3d-app-icon-maker' || r.useCase?.slug === 'spinning-logo'
+          ? 'import'
+          : 'icons'
+      );
       setAppIconNeedsUpload(r.useCase?.slug === '3d-app-icon-maker');
+      if (r.useCase?.slug === 'spinning-logo') {
+        setCanvasAspect('1:1');
+      }
       if (r.nav === 'studio') {
         setActiveSampleId(r.icon.id);
         setConfig((c) => ({ ...c, sourceType: 'svg', svgContent: r.icon.svg }));
@@ -779,6 +790,9 @@ export function App() {
   const handleReset = () => {
     if (activeNav === 'use-case' && activeUseCase) {
       setActiveCategory('Trending Effects');
+      if (activeUseCase.slug === 'spinning-logo') {
+        setCanvasAspect('1:1');
+      }
       setConfig((c) => ({
         ...DEFAULT_CONFIG,
         sourceType: c.sourceType,
@@ -812,14 +826,15 @@ export function App() {
   };
 
   const isScrollableToolPage = activeNav === 'home2' || activeNav === 'use-case';
+  const effectiveLeftCollapsed = !isScrollableToolPage && leftCollapsed;
 
   const leftRailElement = (
       <aside
-        className={`left-rail ${leftCollapsed ? 'collapsed' : ''}`}
+        className={`left-rail ${effectiveLeftCollapsed ? 'collapsed' : ''}`}
         aria-label="Icon Catalog"
       >
           <div className="rail-top">
-            {!leftCollapsed ? (
+            {!effectiveLeftCollapsed ? (
               <>
                 <div className="search-box">
                   <Search size={13} />
@@ -830,13 +845,15 @@ export function App() {
                     placeholder={activeNav === 'effects' ? 'Search effects...' : 'Search icons...'}
                   />
                 </div>
-                <button
-                  className="icon-btn"
-                  onClick={() => setLeftCollapsed(true)}
-                  title="Collapse (Ctrl+B)"
-                >
-                  <PanelLeftClose size={15} />
-                </button>
+                {!isScrollableToolPage && (
+                  <button
+                    className="icon-btn"
+                    onClick={() => setLeftCollapsed(true)}
+                    title="Collapse (Ctrl+B)"
+                  >
+                    <PanelLeftClose size={15} />
+                  </button>
+                )}
               </>
             ) : (
               <button
@@ -1420,6 +1437,10 @@ export function App() {
                   setLeftTab('icons');
                   setAppIconNeedsUpload(false);
                   setConfig((c) => ({ ...c, appIconBadge: false }));
+                  const studioUrl = `${BASE_PATH}/studio`;
+                  if (window.location.pathname !== studioUrl) {
+                    window.history.pushState({}, '', studioUrl);
+                  }
                 }}
               >
                 Studio
@@ -2390,6 +2411,15 @@ export function App() {
                     step={0.01}
                     onChange={(val) => setConfig((c) => ({ ...c, bevel: val }))}
                   />
+                  <TactileSlider
+                    label="Inflate"
+                    valueDisplay={(config.inflate ?? 0).toFixed(2)}
+                    value={config.inflate ?? 0}
+                    min={0}
+                    max={1}
+                    step={0.02}
+                    onChange={(val) => setConfig((c) => ({ ...c, inflate: val }))}
+                  />
                 </div>
               )}
             </div>
@@ -2398,35 +2428,29 @@ export function App() {
             <div className="acc-section">
               <div className="acc-trigger" style={{ cursor: 'default' }}>
                 <span className="acc-title">Motion</span>
-                <div className="segmented-control" role="group" aria-label="Motion toggle">
-                  <button
-                    type="button"
-                    className={`segmented-opt ${!config.motionPlaying ? 'active' : ''}`}
-                    onClick={() =>
-                      setConfig((c) => ({ ...c, motionPlaying: false }))
-                    }
-                  >
-                    Off
-                  </button>
-                  <button
-                    type="button"
-                    className={`segmented-opt ${config.motionPlaying ? 'active' : ''}`}
-                    onClick={() =>
-                      setConfig((c) => ({ ...c, motionPlaying: true }))
-                    }
-                  >
-                    On
-                  </button>
-                </div>
+                <CustomSelect<MotionCategory>
+                  ariaLabel="Motion preset category"
+                  value={motionCategory}
+                  options={MOTION_CATEGORIES.filter((cat) => cat !== 'All').map((cat) => ({
+                    value: cat,
+                    label: cat,
+                  }))}
+                  onChange={(val) => {
+                    setMotionCategory(val);
+                    setConfig((c) => ({ ...c, motionPlaying: true }));
+                  }}
+                />
               </div>
               {config.motionPlaying && (
                 <div className="acc-body">
-                  <div className="motion-grid">
-                    {MOTION_PRESETS.map((m) => (
+                  <div className="motion-grid motion-grid-scroll">
+                    {MOTION_PRESETS.filter(
+                      (m) => motionCategory === 'All' || m.category === motionCategory
+                    ).map((m) => (
                       <button
                         key={m.id}
                         type="button"
-                        title={m.label}
+                        title={`${m.label} (${m.category})`}
                         className={`angle-card ${
                           config.motionMode === m.id ? 'active' : ''
                         }`}
@@ -2439,7 +2463,7 @@ export function App() {
                         }
                       >
                         <span
-                          className={`motion-mini motion-mini-${m.id}`}
+                          className={`motion-mini motion-mini-${m.preview}`}
                           style={{ background: getPresetById(config.colorPreset).swatch }}
                         />
                       </button>
@@ -2550,8 +2574,13 @@ export function App() {
               }}
               onSelectUseCase={(uc) => {
                 setActiveUseCase(uc);
-                setLeftTab(uc.slug === '3d-app-icon-maker' ? 'import' : 'icons');
+                setLeftTab(
+                  uc.slug === '3d-app-icon-maker' || uc.slug === 'spinning-logo'
+                    ? 'import'
+                    : 'icons'
+                );
                 setAppIconNeedsUpload(uc.slug === '3d-app-icon-maker');
+                setCanvasAspect(uc.slug === 'spinning-logo' ? '1:1' : '4:3');
                 setActiveCategory(getPresetById(uc.preset.colorPreset).category);
                 setConfig((c) => ({
                   ...c,

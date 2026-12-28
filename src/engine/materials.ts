@@ -210,24 +210,105 @@ function getColorTexture(
     );
   }
 
-  if (kind === 'terrazzo') {
+  if (kind === 'marble') {
+    const isDark = id.includes('black') || baseColor.toLowerCase() === '#18181b' || baseColor.toLowerCase() === '#09090b';
     return makeCachedTexture(
-      'color:terrazzo',
+      `color:marble:${id}:${baseColor}`,
       (ctx, s) => {
         ctx.fillStyle = baseColor;
         ctx.fillRect(0, 0, s, s);
-        const chips = ['#d97706', '#334155', '#be123c', '#0f766e', '#a8a29e'];
-        for (let i = 0; i < 120; i++) {
-          ctx.fillStyle = chips[i % chips.length];
-          const x = (i * 61) % s;
-          const y = (i * 107) % s;
+
+        // Soft mineral clouds
+        for (let i = 0; i < 8; i++) {
+          const cx = ((i * 73 + 29) % s);
+          const cy = ((i * 97 + 41) % s);
+          const r = 48 + (i % 4) * 20;
+          const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, r);
+          g.addColorStop(0, isDark ? 'rgba(148,163,184,0.14)' : 'rgba(148,163,184,0.2)');
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, s, s);
+        }
+
+        // Organic primary & secondary veins
+        for (let v = 0; v < 9; v++) {
           ctx.beginPath();
-          ctx.arc(x, y, 2 + (i % 4), 0, Math.PI * 2);
+          let x = 0;
+          let y = ((v * 31 + 17) % s);
+          ctx.moveTo(x, y);
+          for (x = 0; x <= s; x += 8) {
+            y += Math.sin(x * 0.045 + v * 1.7) * 5.5 + Math.cos(x * 0.11 - v) * 2.2;
+            ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = isDark
+            ? v % 3 === 0
+              ? 'rgba(251, 191, 36, 0.42)'
+              : 'rgba(226, 232, 240, 0.34)'
+            : v % 3 === 0
+              ? 'rgba(51, 65, 85, 0.48)'
+              : 'rgba(100, 116, 139, 0.32)';
+          ctx.lineWidth = v % 3 === 0 ? 2.2 : 1.1;
+          ctx.stroke();
+        }
+      },
+      256,
+      true,
+      1
+    );
+  }
+
+  if (kind === 'terrazzo') {
+    return makeCachedTexture(
+      `color:terrazzo:${id}:${baseColor}`,
+      (ctx, s) => {
+        ctx.fillStyle = baseColor;
+        ctx.fillRect(0, 0, s, s);
+        const chips = ['#d97706', '#334155', '#be123c', '#0f766e', '#78716c', '#f59e0b'];
+        for (let i = 0; i < 130; i++) {
+          ctx.fillStyle = chips[i % chips.length];
+          const x = (i * 61 + 13) % s;
+          const y = (i * 107 + 23) % s;
+          const rx = 3 + (i % 5);
+          const ry = 2 + ((i * 3) % 4);
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate((i * 0.7) % Math.PI);
+          ctx.beginPath();
+          ctx.moveTo(-rx, -ry * 0.6);
+          ctx.lineTo(rx * 0.8, -ry);
+          ctx.lineTo(rx, ry * 0.7);
+          ctx.lineTo(-rx * 0.5, ry);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+      },
+      256,
+      true,
+      2
+    );
+  }
+
+  if (kind === 'concrete') {
+    return makeCachedTexture(
+      `color:concrete:${id}:${baseColor}`,
+      (ctx, s) => {
+        ctx.fillStyle = baseColor;
+        ctx.fillRect(0, 0, s, s);
+        for (let i = 0; i < 650; i++) {
+          const x = (i * 73 + 11) % s;
+          const y = (i * 131 + 19) % s;
+          const r = 0.8 + (i % 3) * 0.6;
+          ctx.fillStyle =
+            i % 2 === 0 ? 'rgba(255,255,255,0.14)' : 'rgba(15,23,42,0.16)';
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
           ctx.fill();
         }
       },
       256,
-      true
+      true,
+      2
     );
   }
 

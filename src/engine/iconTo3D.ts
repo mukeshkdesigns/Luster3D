@@ -5,6 +5,7 @@ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 export interface Convert3DOptions {
   depth: number;       // 0.1 .. 1.0
   bevel: number;       // 0.02 .. 0.28
+  inflate?: number;    // 0 .. 1.0
   invertMask?: boolean;
   material: THREE.Material;
 }
@@ -278,13 +279,16 @@ function extrudeSmoothShapes(
 
   for (const rawShape of prepared) {
     const shape = cleanShape(rawShape, minDist, false);
+    const inf = Math.max(0, Math.min(1, opts.inflate ?? 0));
+    const bevelThickness = (opts.bevel + inf * 0.14) / scale;
+    const bevelSize = (opts.bevel * 0.65 + inf * 0.08) / scale;
     const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
       depth: opts.depth / scale,
       bevelEnabled: true,
-      bevelThickness: opts.bevel / scale,
-      bevelSize: (opts.bevel * 0.65) / scale,
-      bevelSegments: 20,
-      curveSegments: 24,
+      bevelThickness,
+      bevelSize,
+      bevelSegments: inf > 0.001 ? 28 : 20,
+      curveSegments: inf > 0.001 ? 28 : 24,
     });
 
     extrudeGeo.translate(-center.x, -center.y, -(opts.depth / scale) * 0.5);
@@ -295,9 +299,93 @@ function extrudeSmoothShapes(
     // actually weld together and produce seamless smooth normals with no hard ring crease.
     extrudeGeo.deleteAttribute('uv');
     extrudeGeo.deleteAttribute('normal');
-    const smoothGeo = mergeVertices(extrudeGeo, 1e-4);
-    smoothGeo.computeVertexNormals();
+    let smoothGeo = mergeVertices(extrudeGeo, 1e-4);
     extrudeGeo.dispose();
+
+    if (inf > 0.001) {
+      // 1 pass of 1-to-4 subdivision so flat caps have interior vertices for smooth membrane inflation
+      const idxAttr = smoothGeo.getIndex();
+      if (idxAttr && idxAttr.count / 3 < 10000) {
+        const pos = smoothGeo.getAttribute('position');
+        const triCount = idxAttr.count / 3;
+        const nextPos = new Float32Array(triCount * 12 * 3);
+        let ptr = 0;
+        const writeTri = (
+          ax: number, ay: number, az: number,
+          bx: number, by: number, bz: number,
+          cx: number, cy: number, cz: number
+        ) => {
+          nextPos[ptr++] = ax; nextPos[ptr++] = ay; nextPos[ptr++] = az;
+          nextPos[ptr++] = bx; nextPos[ptr++] = by; nextPos[ptr++] = bz;
+          nextPos[ptr++] = cx; nextPos[ptr++] = cy; nextPos[ptr++] = cz;
+        };
+        for (let t = 0; t < triCount; t++) {
+          const i0 = idxAttr.getX(t * 3);
+          const i1 = idxAttr.getX(t * 3 + 1);
+          const i2 = idxAttr.getX(t * 3 + 2);
+          const ax = pos.getX(i0), ay = pos.getY(i0), az = pos.getZ(i0);
+          const bx = pos.getX(i1), by = pos.getY(i1), bz = pos.getZ(i1);
+          const cx = pos.getX(i2), cy = pos.getY(i2), cz = pos.getZ(i2);
+          const abx = (ax + bx) * 0.5, aby = (ay + by) * 0.5, abz = (az + bz) * 0.5;
+          const bcx = (bx + cx) * 0.5, bcy = (by + cy) * 0.5, bcz = (bz + cz) * 0.5;
+          const cax = (cx + ax) * 0.5, cay = (cy + ay) * 0.5, caz = (cz + az) * 0.5;
+          writeTri(ax, ay, az, abx, aby, abz, cax, cay, caz);
+          writeTri(abx, aby, abz, bx, by, bz, bcx, bcy, bcz);
+          writeTri(cax, cay, caz, bcx, bcy, bcz, cx, cy, cz);
+          writeTri(abx, aby, abz, bcx, bcy, bcz, cax, cay, caz);
+        }
+        const subGeo = new THREE.BufferGeometry();
+        subGeo.setAttribute('position', new THREE.BufferAttribute(nextPos, 3));
+        const welded = mergeVertices(subGeo, 1e-4);
+        subGeo.dispose();
+        smoothGeo.dispose();
+        smoothGeo = welded;
+      }
+
+      // Z-only Poisson membrane diffusion (XY stays exact, eliminating all polythene wrinkles)
+      const pos = smoothGeo.getAttribute('position');
+      const idx = smoothGeo.getIndex();
+      if (idx) {
+        const vCount = pos.count;
+        const adj: number[][] = Array.from({ length: vCount }, () => []);
+        for (let t = 0; t < idx.count; t += 3) {
+          const a = idx.getX(t);
+          const b = idx.getX(t + 1);
+          const c = idx.getX(t + 2);
+          adj[a].push(b, c);
+          adj[b].push(a, c);
+          adj[c].push(a, b);
+        }
+
+        const equatorZ = opts.depth * 0.35;
+        const pressure = inf * 0.016;
+        const passes = 14;
+        const tmpZ = new Float32Array(vCount);
+
+        for (let pass = 0; pass < passes; pass++) {
+          for (let i = 0; i < vCount; i++) {
+            const z = pos.getZ(i);
+            const nbrs = adj[i];
+            if (nbrs.length === 0 || Math.abs(z) <= equatorZ) {
+              tmpZ[i] = z;
+              continue;
+            }
+            let sumZ = 0;
+            for (let j = 0; j < nbrs.length; j++) {
+              sumZ += pos.getZ(nbrs[j]);
+            }
+            const avgZ = sumZ / nbrs.length;
+            const diffused = z + (avgZ - z) * 0.55;
+            tmpZ[i] = diffused + (z >= 0 ? 1 : -1) * pressure;
+          }
+          for (let i = 0; i < vCount; i++) {
+            pos.setZ(i, tmpZ[i]);
+          }
+        }
+        pos.needsUpdate = true;
+      }
+    }
+    smoothGeo.computeVertexNormals();
 
     // Generate clean normalized [0..1] UVs so gradients, holo, carbon, brushed, wood, and marble textures map accurately
     smoothGeo.computeBoundingBox();
