@@ -711,115 +711,111 @@ export const UseCaseSections: React.FC<UseCaseSectionsProps> = ({
 
               <div className="uc-good-icon-stage" aria-hidden="true">
                 <svg
-                  viewBox="0 0 380 250"
+                  viewBox="0 0 360 240"
                   className="uc-good-icon-svg"
                   role="img"
-                  aria-label="Illustration comparing a clean 3D app icon silhouette and category dock preview"
+                  aria-label="Clean 3D app icon with balanced depth compared in a minimal app dock"
                 >
                   <defs>
                     <linearGradient id="goodTileGrad" x1="0" y1="0" x2="1" y2="1">
                       <stop offset="0%" stopColor="#1e222b" />
-                      <stop offset="100%" stopColor="#0f1117" />
+                      <stop offset="100%" stopColor="#0d1017" />
                     </linearGradient>
                     <linearGradient id="goodRimGrad" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stopColor="#93c5fd" stopOpacity="0.55" />
+                      <stop offset="0%" stopColor="#93c5fd" stopOpacity="0.6" />
                       <stop offset="50%" stopColor="#e879f9" stopOpacity="0.35" />
-                      <stop offset="100%" stopColor="#fbbf24" stopOpacity="0.45" />
+                      <stop offset="100%" stopColor="#fbbf24" stopOpacity="0.5" />
                     </linearGradient>
                     <linearGradient id="goodGlyphGrad" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stopColor="#7dd3fc" />
-                      <stop offset="35%" stopColor="#a78bfa" />
-                      <stop offset="70%" stopColor="#f472b6" />
-                      <stop offset="100%" stopColor="#fbbf24" />
+                      <stop offset="0%" stopColor="#6366f1" />
+                      <stop offset="35%" stopColor="#a855f7" />
+                      <stop offset="70%" stopColor="#ec4899" />
+                      <stop offset="100%" stopColor="#f59e0b" />
                     </linearGradient>
-                    <filter id="goodGlow" x="-25%" y="-25%" width="150%" height="150%">
-                      <feGaussianBlur stdDeviation="8" result="blur" />
-                      <feMerge>
-                        <feMergeNode in="blur" />
-                        <feMergeNode in="SourceGraphic" />
-                      </feMerge>
+                    <linearGradient id="goodSideGrad" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stopColor="#3b0764" />
+                      <stop offset="50%" stopColor="#831843" />
+                      <stop offset="100%" stopColor="#b45309" />
+                    </linearGradient>
+                    <filter id="goodTileShadow" x="-25%" y="-25%" width="150%" height="150%">
+                      <feDropShadow dx="0" dy="10" stdDeviation="10" floodColor="#09090b" floodOpacity="0.22" />
                     </filter>
                   </defs>
 
-                  {/* Left card: Hero focal icon with safe-zone & bevel callouts */}
-                  <rect x="14" y="14" width="166" height="148" rx="14" fill="var(--surface)" stroke="var(--border)" />
-                  <rect x="49" y="30" width="96" height="96" rx="24" fill="url(#goodTileGrad)" stroke="url(#goodRimGrad)" strokeWidth="2" />
-                  {/* Safe zone dashed guide */}
-                  <rect x="61" y="42" width="72" height="72" rx="14" fill="none" stroke="rgba(255,255,255,0.16)" strokeWidth="1" strokeDasharray="3 3" />
-                  {/* Luster3D 4-petal glyph */}
-                  <g transform="translate(97 78) scale(0.052) translate(-512 -512)" filter="url(#goodGlow)">
-                    <path
-                      d="M512 178c48-84 176-84 224 0 36 62-4 148-96 196l-128 66-128-66c-92-48-132-134-96-196 48-84 176-84 224 0z"
-                      fill="url(#goodGlyphGrad)"
-                    />
-                    <path
-                      d="M846 512c84 48 84 176 0 224-62 36-148-4-196-96l-66-128 66-128c48-92 134-132 196-96 84 48 84 176 0 224z"
-                      fill="url(#goodGlyphGrad)"
-                    />
-                    <path
-                      d="M512 846c-48 84-176 84-224 0-36-62 4-148 96-196l128-66 128 66c92 48 132 134 96 196-48 84-176 84-224 0z"
-                      fill="url(#goodGlyphGrad)"
-                    />
-                    <path
-                      d="M178 512c-84-48-84-176 0-224 62-36 148 4 196 96l66 128-66 128c-48 92-134 132-196 96-84-48-84-176 0-224z"
-                      fill="url(#goodGlyphGrad)"
+                  {/* Hero 3D App Icon Tile */}
+                  <g filter="url(#goodTileShadow)">
+                    <rect
+                      x="122"
+                      y="24"
+                      width="116"
+                      height="116"
+                      rx="28"
+                      fill="url(#goodTileGrad)"
+                      stroke="url(#goodRimGrad)"
+                      strokeWidth="2"
                     />
                   </g>
-                  <rect x="47" y="136" width="100" height="18" rx="9" fill="rgba(22,163,74,0.12)" stroke="rgba(22,163,74,0.32)" />
-                  <text x="97" y="148" textAnchor="middle" fontSize="9.5" fontWeight="600" fill="#15803d">
-                    Clear at a glance
-                  </text>
 
-                  {/* Right card: Over-cluttered vs clean comparison */}
-                  <rect x="194" y="14" width="172" height="148" rx="14" fill="var(--surface)" stroke="var(--border)" />
-                  <text x="280" y="34" textAnchor="middle" fontSize="10" fontWeight="600" fill="var(--text-secondary)">
-                    Small-size legibility
-                  </text>
-                  {/* 48px Crisp */}
-                  <rect x="218" y="48" width="48" height="48" rx="12" fill="url(#goodTileGrad)" stroke="url(#goodRimGrad)" strokeWidth="1.5" />
-                  <g transform="translate(242 72) scale(0.026) translate(-512 -512)">
-                    <path d="M512 178c48-84 176-84 224 0 36 62-4 148-96 196l-128 66-128-66c-92-48-132-134-96-196 48-84 176-84 224 0z" fill="url(#goodGlyphGrad)" />
-                    <path d="M846 512c84 48 84 176 0 224-62 36-148-4-196-96l-66-128 66-128c48-92 134-132 196-96 84 48 84 176 0 224z" fill="url(#goodGlyphGrad)" />
-                    <path d="M512 846c-48 84-176 84-224 0-36-62 4-148 96-196l128-66 128 66c92 48 132 134 96 196-48 84-176 84-224 0z" fill="url(#goodGlyphGrad)" />
-                    <path d="M178 512c-84-48-84-176 0-224 62-36 148 4 196 96l66 128-66 128c-48 92-134 132-196 96-84-48-84-176 0-224z" fill="url(#goodGlyphGrad)" />
+                  {/* Subtle safe-zone guide */}
+                  <rect
+                    x="136"
+                    y="38"
+                    width="88"
+                    height="88"
+                    rx="18"
+                    fill="none"
+                    stroke="rgba(255,255,255,0.12)"
+                    strokeWidth="1"
+                    strokeDasharray="3 3"
+                  />
+
+                  {/* Extruded 3D Luster3D Petal Icon */}
+                  {[4, 3, 2, 1].map((offset) => (
+                    <g
+                      key={offset}
+                      transform={`translate(${180 + offset} ${82 + offset * 0.5}) scale(0.33) translate(-100 -100)`}
+                    >
+                      <path d={PETAL_LOGO_PATH} fill="url(#goodSideGrad)" fillRule="evenodd" />
+                    </g>
+                  ))}
+                  <g transform="translate(180 82) scale(0.33) translate(-100 -100)">
+                    <path
+                      d={PETAL_LOGO_PATH}
+                      fill="url(#goodGlyphGrad)"
+                      fillRule="evenodd"
+                      stroke="rgba(255,255,255,0.45)"
+                      strokeWidth="2"
+                    />
                   </g>
-                  <text x="242" y="112" textAnchor="middle" fontSize="9.5" fontWeight="600" fill="#15803d">48px Crisp</text>
 
-                  {/* Over-glow / cluttered */}
-                  <rect x="294" y="48" width="48" height="48" rx="12" fill="var(--surface-subtle)" stroke="var(--border)" />
-                  <circle cx="318" cy="72" r="16" fill="rgba(244,114,182,0.35)" filter="url(#goodGlow)" />
-                  <rect x="306" y="60" width="24" height="24" rx="5" fill="none" stroke="var(--text-secondary)" strokeWidth="1" />
-                  <line x1="304" y1="68" x2="332" y2="68" stroke="var(--text-secondary)" strokeWidth="1" />
-                  <line x1="304" y1="76" x2="332" y2="76" stroke="var(--text-secondary)" strokeWidth="1" />
-                  <text x="318" y="112" textAnchor="middle" fontSize="9.5" fontWeight="600" fill="#dc2626">Too noisy</text>
+                  {/* Minimal Category Dock Preview */}
+                  <rect
+                    x="56"
+                    y="162"
+                    width="248"
+                    height="56"
+                    rx="16"
+                    fill="var(--surface)"
+                    stroke="var(--border)"
+                  />
 
-                  <rect x="216" y="130" width="128" height="20" rx="10" fill="var(--surface-subtle)" stroke="var(--border)" />
-                  <text x="280" y="143" textAnchor="middle" fontSize="9.5" fill="var(--text-secondary)">
-                    1 shape · 2–3 colors
-                  </text>
+                  {/* Peer 1 */}
+                  <rect x="76" y="172" width="36" height="36" rx="9" fill="var(--surface-subtle)" stroke="var(--border)" />
+                  <circle cx="94" cy="190" r="8" fill="var(--border-active)" />
 
-                  {/* Bottom strip: Category dock comparison */}
-                  <rect x="14" y="174" width="352" height="62" rx="16" fill="var(--surface)" stroke="var(--border)" />
-                  <text x="28" y="209" fontSize="10" fontWeight="600" fill="var(--text-secondary)">
-                    Category dock
-                  </text>
-                  {/* Peer icon 1 */}
-                  <rect x="118" y="185" width="40" height="40" rx="10" fill="var(--surface-subtle)" stroke="var(--border)" />
-                  <circle cx="138" cy="205" r="10" fill="var(--border-active)" />
-                  {/* Highlighted Luster3D icon */}
-                  <rect x="174" y="183" width="44" height="44" rx="11" fill="url(#goodTileGrad)" stroke="url(#goodRimGrad)" strokeWidth="1.6" />
-                  <g transform="translate(196 205) scale(0.024) translate(-512 -512)">
-                    <path d="M512 178c48-84 176-84 224 0 36 62-4 148-96 196l-128 66-128-66c-92-48-132-134-96-196 48-84 176-84 224 0z" fill="url(#goodGlyphGrad)" />
-                    <path d="M846 512c84 48 84 176 0 224-62 36-148-4-196-96l-66-128 66-128c48-92 134-132 196-96 84 48 84 176 0 224z" fill="url(#goodGlyphGrad)" />
-                    <path d="M512 846c-48 84-176 84-224 0-36-62 4-148 96-196l128-66 128 66c92 48 132 134 96 196-48 84-176 84-224 0z" fill="url(#goodGlyphGrad)" />
-                    <path d="M178 512c-84-48-84-176 0-224 62-36 148 4 196 96l66 128-66 128c-48 92-134 132-196 96-84-48-84-176 0-224z" fill="url(#goodGlyphGrad)" />
+                  {/* Highlighted Luster3D App Icon */}
+                  <rect x="130" y="170" width="40" height="40" rx="10" fill="url(#goodTileGrad)" stroke="url(#goodRimGrad)" strokeWidth="1.5" />
+                  <g transform="translate(150 190) scale(0.115) translate(-100 -100)">
+                    <path d={PETAL_LOGO_PATH} fill="url(#goodGlyphGrad)" fillRule="evenodd" />
                   </g>
-                  {/* Peer icon 2 */}
-                  <rect x="234" y="185" width="40" height="40" rx="10" fill="var(--surface-subtle)" stroke="var(--border)" />
-                  <rect x="245" y="196" width="18" height="18" rx="4" fill="var(--border-active)" />
-                  {/* Peer icon 3 */}
-                  <rect x="290" y="185" width="40" height="40" rx="10" fill="var(--surface-subtle)" stroke="var(--border)" />
-                  <polygon points="310,195 321,214 299,214" fill="var(--border-active)" />
+
+                  {/* Peer 2 */}
+                  <rect x="188" y="172" width="36" height="36" rx="9" fill="var(--surface-subtle)" stroke="var(--border)" />
+                  <rect x="198" y="182" width="16" height="16" rx="4" fill="var(--border-active)" />
+
+                  {/* Peer 3 */}
+                  <rect x="242" y="172" width="36" height="36" rx="9" fill="var(--surface-subtle)" stroke="var(--border)" />
+                  <polygon points="260,181 269,197 251,197" fill="var(--border-active)" />
                 </svg>
               </div>
             </div>

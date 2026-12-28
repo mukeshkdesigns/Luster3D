@@ -599,6 +599,9 @@ export function App() {
     const onPopState = () => {
       const r = getInitialRoute();
       setActiveNav(r.nav);
+      setActiveUseCase(r.useCase);
+      setLeftTab(r.useCase?.slug === '3d-app-icon-maker' ? 'import' : 'icons');
+      setAppIconNeedsUpload(r.useCase?.slug === '3d-app-icon-maker');
       if (r.nav === 'studio') {
         setActiveSampleId(r.icon.id);
         setConfig((c) => ({ ...c, sourceType: 'svg', svgContent: r.icon.svg }));
@@ -1374,6 +1377,9 @@ export function App() {
               onClick={(e) => {
                 e.preventDefault();
                 setActiveNav('home2');
+                setLeftTab('icons');
+                setAppIconNeedsUpload(false);
+                setConfig((c) => ({ ...c, appIconBadge: false }));
                 const homeUrl = `${BASE_PATH}/`;
                 if (window.location.pathname !== homeUrl) {
                   window.history.pushState({}, '', homeUrl);
@@ -1395,6 +1401,8 @@ export function App() {
                 className={`nav-pill ${activeNav === 'home2' || activeNav === 'home' ? 'active' : ''}`}
                 onClick={() => {
                   setActiveNav('home2');
+                  setLeftTab('icons');
+                  setAppIconNeedsUpload(false);
                   setConfig((c) => ({ ...c, appIconBadge: false }));
                   const homeUrl = `${BASE_PATH}/`;
                   if (window.location.pathname !== homeUrl) {
@@ -1408,6 +1416,8 @@ export function App() {
                 className={`nav-pill ${activeNav === 'studio' ? 'active' : ''}`}
                 onClick={() => {
                   setActiveNav('studio');
+                  setLeftTab('icons');
+                  setAppIconNeedsUpload(false);
                   setConfig((c) => ({ ...c, appIconBadge: false }));
                 }}
               >
