@@ -614,6 +614,7 @@ export function App() {
   const selectIconPage = (item: SampleIcon) => {
     setActiveSampleId(item.id);
     setAppIconNeedsUpload(false);
+    setLeftTab('icons');
     setActiveNav('studio');
     setConfig((c) => ({
       ...c,
@@ -1777,10 +1778,9 @@ export function App() {
           </div>
         ) : (
         <div className={activeNav === 'home2' || activeNav === 'use-case' ? 'home2-scroll' : 'studio-body'}>
-          {activeNav === 'home2' || activeNav === 'use-case' ? (
-            <div className="home2-tool-stage">
-              {leftRailElement}
-              <div className="studio-body">
+          {(() => {
+            const studioPanels = (
+              <>
           {/* Center Workspace */}
         <main className="center-stage">
 
@@ -2472,9 +2472,17 @@ export function App() {
             </div>
           </div>
         </aside>
+              </>
+            );
+            return activeNav === 'home2' || activeNav === 'use-case' ? (
+              <div className="home2-tool-stage">
+                {leftRailElement}
+                <div className="studio-body">{studioPanels}</div>
               </div>
-            </div>
-          ) : null}
+            ) : (
+              studioPanels
+            );
+          })()}
           {activeNav === 'home2' && (
             <HomeV2Sections
               basePath={BASE_PATH}
